@@ -11,3 +11,5 @@
 
 全套結束碼 0，無失敗或跳過。首次測試暴露 DuckDB 2 不支援 Relation.fetchone，改為完整比對 fetchall；修正 E2E 寬度函式命名後重跑。非阻斷警告包含 Starlette 測試客戶端 httpx 棄用、Lucide 模組指令與 npm esbuild 安裝腳本提示。
 未驗證 Windows 桌面雙擊、iPhone 實機及 SSH 隧道。CI 另見 GitHub 對應提交。無行情、無公開部署、無付費服務、無訂單。
+
+[首輪 CI](https://github.com/Lucypigr/k-line-boss-6.3/actions/runs/50930757248) 對應 e62407b。Ubuntu 通過，Windows 完成安裝、建置及 pytest，Biome 收到未展開的 tests/*.ts，失敗 os error 123。改由 Biome 掃描 tests 目錄，仍檢查 7 個檔案。
