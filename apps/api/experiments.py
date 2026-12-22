@@ -138,6 +138,10 @@ def resolve(db, key):
     raise ValueError("找不到策略版本")
 
 
+def compatible(versions):
+    return versions == VERSIONS or versions == (VERSIONS | dict(platform="0.6.0"))
+
+
 def create(root, plan, repeat=False):
     with connect(root) as db, db:
         db.execute("BEGIN IMMEDIATE")
@@ -151,7 +155,7 @@ def create(root, plan, repeat=False):
         if plan.parent and not old:
             raise ValueError("找不到父實驗")
         if repeat:
-            if not old or json.loads(old["versions"]) != VERSIONS:
+            if not old or not compatible(json.loads(old["versions"])):
                 raise ValueError("版本不同，請由原程式重跑")
             bases, snaps = json.loads(old["bases"]), json.loads(old["snapshots"])
         else:
@@ -391,7 +395,7 @@ class Manager:
                 )
 
         try:
-            if json.loads(row["versions"]) != VERSIONS:
+            if not compatible(json.loads(row["versions"])):
                 raise Halt("版本變動，請另建實驗")
             proc = psutil.Process()
             cpus = (

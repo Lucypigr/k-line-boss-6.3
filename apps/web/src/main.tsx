@@ -33,6 +33,7 @@ import { MarketCenter } from "./MarketCenter";
 
 import type { Dataset } from "./market";
 import { ChartSpline } from "lucide-react";
+const EvidenceCenter = lazy(() => import("./Evidence"));
 const Research = lazy(() => import("./Research"));
 const Workshop = lazy(() => import("./Workshop"));
 const Backtest = lazy(() => import("./Backtest"));
@@ -92,6 +93,7 @@ function Clock() {
 	);
 }
 function App() {
+	const [validation, verify] = useState(false);
 	const [focus, setFocus] = useState<Dataset>();
 	const [page, go] = useState(0),
 		[open, toggle] = useState(false),
@@ -312,7 +314,29 @@ function App() {
 						</div>
 					) : page === 4 ? (
 						<Suspense fallback={<p>載入研究中心…</p>}>
-							<Research workshop={() => nav(2)} />
+							<div className="rx evTabs">
+								<div className="rxLine">
+									<button
+										type="button"
+										aria-pressed={!validation}
+										onClick={() => verify(false)}
+									>
+										策略研究
+									</button>
+									<button
+										type="button"
+										aria-pressed={validation}
+										onClick={() => verify(true)}
+									>
+										統計驗證
+									</button>
+								</div>
+							</div>
+							{validation ? (
+								<EvidenceCenter />
+							) : (
+								<Research workshop={() => nav(2)} />
+							)}
 						</Suspense>
 					) : page === 2 ? (
 						<Suspense fallback={<p>載入工坊…</p>}>

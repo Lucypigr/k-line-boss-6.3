@@ -16,6 +16,7 @@ from packages.data import binance
 from packages.data.catalog import catalog, current, mapped, raw_file, read_rows, save
 from packages.data.quality import FIELDS, STEPS, DataError, aggregate, clean, iso
 
+from .exposure import record
 from .store import connect
 from .transfers import (
     RIGHTS,
@@ -267,6 +268,15 @@ def market_router(root):
                     (version, symbol, frame, source),
                 ).fetchall()
             )
+        if items:
+            with connect(root) as db, db:
+                record(
+                    db,
+                    symbol,
+                    max(a, items[0]["first"]),
+                    min(b, items[-1]["last"] + STEPS[frame]),
+                    "行情閱覽",
+                )
         factor = STEPS[target] // STEPS[frame] if target else 1
         if target and sum(x["rows"] for x in items) > 200000:
             raise HTTPException(422, "narrow_range")

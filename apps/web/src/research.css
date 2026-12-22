@@ -260,8 +260,8 @@
 	.rx .rxHeat th {
 		padding: 1px;
 	}
-	.rxDetail th,
-	.rxDetail td {
+	.rx .rxDetail th,
+	.rx .rxDetail td {
 		padding: 6px 2px;
 		font-size: 12px;
 	}

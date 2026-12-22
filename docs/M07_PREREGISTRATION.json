@@ -1,0 +1,122 @@
+[
+  {
+    "registeredUTC": "2026-12-22 16:03:47",
+    "protocol": {
+      "experiment": 1,
+      "hypothesis": "BTCUSDT 日線 EMA 訓練首位能否在扣成本後持續勝過同期間持有",
+      "market": 0,
+      "cost": 0,
+      "parent": null,
+      "final": "2025-12-01",
+      "mode": "anchored",
+      "train": 180,
+      "test": 60,
+      "purge": 2,
+      "embargo": 2,
+      "blocks": 6,
+      "draws": 1000,
+      "block": 5,
+      "seed": 42,
+      "trades": 3,
+      "minReturn": 0.0,
+      "minExcess": 0.0,
+      "maxDD": 0.25,
+      "maxPBO": 0.5,
+      "minDSR": 0.95,
+      "minStable": 0.5,
+      "minStress": 0.0,
+      "minRobust": 0.5,
+      "tolerance": 0.05,
+      "seen": true
+    },
+    "lock": "263f57a49e8828cbba03caae8939796f87959728d1338612460f5abe99243ecb",
+    "candidate": 413,
+    "params": {
+      "EMA.left.n": 11,
+      "EMA.right.n": 20,
+      "size": 40
+    },
+    "specHash": "6c97ec1856fa13a1482ae0b9406852555dae92b4aa3928a01224a127480fb12b",
+    "versions": {
+      "platform": "0.7.0",
+      "engine": "0.3.0",
+      "dsl": "1",
+      "features": "2.0.0",
+      "action": "1.0.0",
+      "search": "1",
+      "validation": "1",
+      "implementation": "6fcdbcbc092d676c1f9f3bf3eca65f03fb182bd646725a12eb9fa66d1b48b407"
+    },
+    "rule": "M06 train score DESC, seq ASC; WF completed trade and Sharpe DESC; no OOS reselection",
+    "sample": 250,
+    "risks": [
+      "M06 舊版無完整閱覽稽核，可能已做行情品質核對",
+      "曾查看或無法排除外部使用"
+    ],
+    "dataVersions": {
+      "train": "3f9679ba727ab6dadf97aedbd58892032c89ee918f830fee0e062aae026c2e3b",
+      "validation": "a76a8c22a1ee4131baff40f93287437e8215363b03cb1e9c299d69907319284a",
+      "holdout": "b755d8cbf54a6332dd6178ba47a851e78ce143069a67624a80170331af459dbe"
+    }
+  },
+  {
+    "registeredUTC": "2026-12-22 16:03:47",
+    "protocol": {
+      "experiment": 1,
+      "hypothesis": "ETHUSDT 日線 EMA 訓練首位能否在扣成本後持續勝過同期間持有",
+      "market": 1,
+      "cost": 0,
+      "parent": null,
+      "final": "2025-12-01",
+      "mode": "rolling",
+      "train": 180,
+      "test": 60,
+      "purge": 2,
+      "embargo": 2,
+      "blocks": 6,
+      "draws": 1000,
+      "block": 5,
+      "seed": 42,
+      "trades": 3,
+      "minReturn": 0.0,
+      "minExcess": 0.0,
+      "maxDD": 0.25,
+      "maxPBO": 0.5,
+      "minDSR": 0.95,
+      "minStable": 0.5,
+      "minStress": 0.0,
+      "minRobust": 0.5,
+      "tolerance": 0.05,
+      "seen": true
+    },
+    "lock": "83759fd7d01aaf36bb2110798d1d890a4f9237d0edb28ff0d63c9c31bd06f899",
+    "candidate": 22,
+    "params": {
+      "EMA.left.n": 3,
+      "EMA.right.n": 24,
+      "size": 25
+    },
+    "specHash": "c124c13ffa54d5c99d12c30e92e35934ee5cee5c17a0c60c69b925a6513ab17a",
+    "versions": {
+      "platform": "0.7.0",
+      "engine": "0.3.0",
+      "dsl": "1",
+      "features": "2.0.0",
+      "action": "1.0.0",
+      "search": "1",
+      "validation": "1",
+      "implementation": "6fcdbcbc092d676c1f9f3bf3eca65f03fb182bd646725a12eb9fa66d1b48b407"
+    },
+    "rule": "M06 train score DESC, seq ASC; WF completed trade and Sharpe DESC; no OOS reselection",
+    "sample": 250,
+    "risks": [
+      "M06 舊版無完整閱覽稽核，可能已做行情品質核對",
+      "曾查看或無法排除外部使用"
+    ],
+    "dataVersions": {
+      "train": "388931b7a35beafc777fd56419306edc708d4d776ea0609a61e8fb995eff3a6a",
+      "validation": "cf6653edaf1c9e668c29a0592674ed526785af5a70fe079ebeae9280d70b537f",
+      "holdout": "545fc7dd91c9583039e65a802856b8999286d4409fed08cb846dc1d630a718a9"
+    }
+  }
+]

@@ -1,0 +1,83 @@
+.evCenter {
+	overflow-wrap: anywhere;
+}
+.evCenter summary {
+	color: #9cc4de;
+}
+.evCenter .evCheck {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	color: #f5d18d;
+	font-size: 14px;
+}
+.evCheck input {
+	flex: 0 0 21px;
+	height: 21px;
+	accent-color: #53d5bf;
+}
+.evGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+	gap: 12px;
+}
+.evGrid > div {
+	min-width: 0;
+	background: #0b131d;
+	padding: 14px;
+	border-radius: 12px;
+	border: 1px solid #253644;
+}
+.evGrid svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 260px;
+	font: 12px monospace;
+	fill: #aec2d8;
+}
+.evAlert {
+	border-left: 3px solid #f0ac74;
+	background: #292322;
+	padding: 12px;
+	border-radius: 4px;
+	color: #f9c6a8;
+}
+.evAlert p {
+	font-size: 13px;
+	margin-top: 5px;
+}
+.evTimeline {
+	display: flex;
+	gap: 4px;
+	overflow: auto;
+	margin: 6px 0;
+}
+.evTimeline > div {
+	flex: 1 0 75px;
+	text-align: center;
+	border-radius: 6px;
+	padding: 7px 2px;
+	font-size: 13px;
+}
+.evBadge {
+	padding: 6px 10px;
+	border-radius: 8px;
+	background: #273849;
+	color: #e4ecfa;
+}
+.evCenter .rxGrid {
+	margin: 8px 0;
+}
+.evCenter .rxCard h2 {
+	margin-top: 6px;
+}
+.evCenter .rxCard pre {
+	white-space: pre-wrap;
+}
+.evTabs {
+	margin-bottom: 16px;
+}
+.evTabs button {
+	flex: 1;
+}

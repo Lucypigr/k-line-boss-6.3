@@ -15,6 +15,7 @@ from packages.price_action.engine import analyze
 from packages.price_action.registry import META, Settings
 from packages.price_action.registry import REGISTRY as PATTERNS
 
+from .exposure import record
 from .store import connect
 from .transfers import Series, midnight
 
@@ -133,6 +134,16 @@ def chart_router(root):
             raise HTTPException(404, "所選區間沒有已收盤的完整 K 線")
         cutoff = req.before if req.before is not None else b
         page = selected.loc[selected.index < cutoff].tail(req.limit)
+        if len(page):
+            with connect(root) as db, db:
+                for symbol in [req.symbol] + ([req.benchmark] if needs else []):
+                    record(
+                        db,
+                        symbol,
+                        int(data.index[0]),
+                        int(page.index[-1]) + step,
+                        "技術圖表",
+                    )
         available = page.index.to_numpy() + step
         studies = []
         for study in req.studies:

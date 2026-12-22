@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .backtest import backtest_router
 from .chart import chart_router
+from .evidence import evidence_router, setup_evidence
 from .experiments import Manager, research_router, setup
 from .market import market_router
 from .store import connect, migrate, run_check
@@ -25,6 +26,7 @@ def create_app(root):
     async def lifespan(app):
         migrate(root)
         setup(root)
+        setup_evidence(root)
         manager = Manager(root)
         manager.thread.start()
         try:
@@ -39,6 +41,7 @@ def create_app(root):
     app.include_router(chart_router(root))
     app.include_router(backtest_router(root))
     app.include_router(research_router(root))
+    app.include_router(evidence_router(root))
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
     @app.middleware("http")
@@ -54,6 +57,7 @@ def create_app(root):
         if request.method == "POST" and request.url.path in (
             "/api/backtests",
             "/api/research",
+            "/api/evidence",
             "/api/strategies",
             "/api/strategies/validate",
         ):
