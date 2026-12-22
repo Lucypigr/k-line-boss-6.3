@@ -13,3 +13,6 @@ m01/market-data fac984e → m02/chart-features。Lightweight Charts 六週期 K 
 
 # 2026-12-22（台灣）QuantLab M04 · v0.4.0
 m03/backtest f1da96d → m04/workshop。策略工坊支援 16 個研究範本、35 個指標、封閉 AST、收盤對齊、持倉與頻率風控、收藏、版本、JSON、訊號診斷及最多四筆同快照比較。新增 packages/strategy、apps/api/strategies.py、Workshop.tsx 與 RuleEditor.tsx，沿用回測中心。乾淨安裝 147 項通過，BTCUSDT、ETHUSDT 64 組雙引擎一致，原五種 20 組對照 M03，另重播兩筆舊報表。1m 事件式中位 379.9 ms，向量 206.1 ms。詳見 VERIFICATION_M04.md 與對應提交 Actions。手機為 Chromium 模擬，未驗實機。NT$0，未部署、未連交易帳戶。停在 M04。
+
+# 2026-12-22（台灣）QuantLab M05 · v0.5.0
+m04/workshop b877c62 → m05/price-action。新增 packages/price_action，技術圖表可查 53 個事件或狀態、九圖層及重播。策略工坊可用 PA 及 25 項數值，八個新範本接入 M03 雙引擎，保存型態證據。隔離建置後 180 項回歸通過。90,768 根、137,760 筆重疊型態事件、96 組雙引擎一致。分鐘線新增範本事件式中位 1,540 ms，向量 1,495.2 ms。M03、M04 舊報表三筆重播一致。詳見 VERIFICATION_M05.md、PRICE_ACTION_SPEC.md 與同 SHA Actions。未驗證 iPhone 實機與 Safari。未部署、未交易，NT$0。停在 M05。

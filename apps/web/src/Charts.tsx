@@ -1,3 +1,4 @@
+import { Settings, Evidence, type Overlay } from "./Action";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	ChartSpline,
@@ -186,18 +187,79 @@ export default function Charts({
 	const [error, fail] = useState(""),
 		[info, note] = useState(""),
 		[rev, refresh] = useState(0);
-	const [view, show] = useState<View>(),
+	const [full, show] = useState<View>(),
 		[loading, load] = useState(false),
 		[cursor, hover] = useState(-1);
 	const [search, find] = useState(""),
 		[library, open] = useState(false),
 		[dates, toggle] = useState(false),
 		[editing, edit] = useState<number>();
+	const [params, apply] = useState<Record<string, number> | null>(null);
+	const [layers, selectLayers] = useState([
+		"轉折",
+		"結構",
+		"區域",
+		"突破",
+		"通道",
+		"楔形",
+	]);
+	const [pattern, queryPattern] = useState("");
+	const [head, seek] = useState(0);
+	const [playing, play] = useState(false);
+	const total = full?.bars.length ?? 0;
+	const count = head ? Math.min(head, total) : total;
+	const jump = (i: number) => {
+		play(false);
+		hover(-1);
+		seek(Math.max(1, Math.min(total, i)));
+	};
+	useEffect(() => {
+		if (!playing || !total) return;
+		if (count >= total) {
+			play(false);
+			return;
+		}
+		const timer = setTimeout(() => {
+			hover(-1);
+			seek(count + 1);
+		}, 550);
+		return () => clearTimeout(timer);
+	}, [playing, count, total]);
+	const view = useMemo(
+		() =>
+			full && head
+				? {
+						...full,
+						bars: full.bars.slice(0, count),
+						more: false,
+						action: full.action?.slice(0, count),
+						studies: full.studies.map((s) => ({
+							...s,
+							values: s.values.slice(0, count),
+							confirmed_at: s.confirmed_at.slice(0, count),
+						})),
+					}
+				: full,
+		[full, count, head],
+	);
+	const overlay = useMemo<Overlay | undefined>(
+		() =>
+			params && registry && view?.action?.length
+				? {
+						rows: view.action,
+						groups: registry.patterns,
+						layers,
+						search: pattern,
+					}
+				: undefined,
+		[view, params, registry, layers, pattern],
+	);
 	const control = useRef<IChartApi | null>(null);
 	const inFlight = useRef<AbortController | null>(null);
 	const payload = useMemo(
 		() =>
 			JSON.stringify({
+				action: params,
 				symbol: c.symbol,
 				source: c.source,
 				frame: c.frame,
@@ -211,7 +273,7 @@ export default function Charts({
 				})),
 				limit: 600,
 			}),
-		[c],
+		[c, params],
 	);
 	useEffect(() => {
 		let valid = true;
@@ -277,6 +339,8 @@ export default function Charts({
 			fail("");
 			if (!previous) {
 				show(undefined);
+				seek(0);
+				play(false);
 				hover(-1);
 			}
 			try {
@@ -385,6 +449,13 @@ export default function Charts({
 		<div className="analysis">
 			<div className="tools chartTitle">
 				<h1>技術圖表</h1>
+				<button
+					type="button"
+					aria-pressed={!!params}
+					onClick={() => apply(params ? null : {})}
+				>
+					價格行為
+				</button>
 				<button type="button" onClick={manage}>
 					<Database />
 					市場資料
@@ -521,6 +592,89 @@ export default function Charts({
 							</button>
 						</div>
 					)}
+					{params && registry && (
+						<section className="pa">
+							<div className="tools">
+								<strong>市場結構</strong>
+								{[...new Set(Object.values(registry.patterns))].map((g) => (
+									<button
+										key={g}
+										type="button"
+										aria-pressed={layers.includes(g)}
+										onClick={() =>
+											selectLayers(
+												layers.includes(g)
+													? layers.filter((x) => x !== g)
+													: [...layers, g],
+											)
+										}
+									>
+										{g}
+									</button>
+								))}
+								<input
+									type="search"
+									aria-label="搜尋型態"
+									placeholder="搜尋型態 · HH / 假突破"
+									value={pattern}
+									onChange={(e) => queryPattern(e.target.value)}
+								/>
+							</div>
+							<div className="tools">
+								<button
+									type="button"
+									disabled={!total}
+									onClick={() => {
+										if (count >= total)
+											jump(Math.min(35, Math.max(1, total - 1)));
+										play(!playing);
+									}}
+								>
+									{playing ? "暫停" : "重播"}
+								</button>
+								<button
+									type="button"
+									disabled={count <= 1}
+									onClick={() => jump(count - 1)}
+								>
+									前一根
+								</button>
+								<input
+									type="range"
+									aria-label="重播位置"
+									min="1"
+									max={total || 1}
+									value={count || 1}
+									onChange={(e) => jump(Number(e.target.value))}
+								/>
+								<button
+									type="button"
+									disabled={count >= total}
+									onClick={() => jump(count + 1)}
+								>
+									下一根
+								</button>
+								<button
+									type="button"
+									onClick={() => {
+										play(false);
+										seek(0);
+										hover(-1);
+									}}
+								>
+									回到最新
+								</button>
+								<small data-testid="replay">
+									{count} / {total} ·{" "}
+									{view?.bars.length
+										? timestamp(view.bars[count - 1].available_at, c.zone)
+										: ""}{" "}
+									· 收盤確認
+								</small>
+							</div>
+							<Settings meta={registry.action} params={params} apply={apply} />
+						</section>
+					)}
 					<div className="chartGrid">
 						<div className="surface">
 							{error && (
@@ -582,6 +736,7 @@ export default function Charts({
 										)}
 									</div>
 									<Plot
+										overlay={overlay}
 										data={view}
 										lines={c.lines}
 										meta={meta}
@@ -590,6 +745,9 @@ export default function Charts({
 										older={more}
 										control={control}
 									/>
+									{overlay && (
+										<Evidence overlay={overlay} seek={jump} zone={c.zone} />
+									)}
 									<div className="tools statusline">
 										<button
 											type="button"

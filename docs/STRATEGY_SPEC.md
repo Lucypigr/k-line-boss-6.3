@@ -55,3 +55,17 @@ ruleHash 為去名稱與分類的 Program。strategyHash 為去修訂連結的�
 |OBV 趨勢|OBV|OBV > OBV mean(20)|—|OBV ≤ OBV mean(20)|量能異常尖峰可能扭曲方向。|
 |成交量突破確認|Donchian, SMA, VolumeMA, close, volume|close > Donchian.upper(n=20) 前1根|volume > VolumeMA(n=20) 前1根|close ≤ SMA(n=20)|需有可靠成交量，放量不保證續漲。|
 |Buy and Hold|close|close > 0.0|—|close ≤ 0.0|有效價格持續持有，期末按市價估值，不主動平倉。|
+
+## M05 · 價格行為
+schemaVersion 仍為 1。Term.key 可選 PA，output 對應 [價格行為契約](PRICE_ACTION_SPEC.md)，例如 `{"key":"PA","output":"BOSUp","params":{"swing":3},"frame":"4h"}`。參數組與週期相同時共用計算。主序列長度乘不同 PA 設定數不得超過 500,000。其餘 M04 上限照舊。以下八個做多範本預設使用 PA 的 swing 3、bp 3、atr 0.2、life 100、wait 8、fit 0.65、wick 0.6、factor 1.3。各條件可在工坊單獨改動。進出場使用收盤確認資料，持倉上限按成交起算。
+
+|代號|範本|進場|出場|最長根數|限制|
+|---|---|---|---|---:|---|
+|Structure|市場結構趨勢追蹤|PA.trend > 0.0|PA.trend ≤ 0.0|100|Swing 確認有延遲，盤整時可能頻繁反轉。|
+|RangeBreak|支撐壓力區間突破|(PA.BreakUp > 0.0 AND PA.Range 前1根 = 1.0)|close < EMA(n=20)|30|需先有雙側區域，突破可能失敗。|
+|Trap|假突破反轉|PA.FalseDown > 0.0|RSI(n=14) > 60.0|30|收復支撐後仍可能再次下跌。|
+|Retest|突破回踩確認|PA.RetestUp > 0.0|PA.BreakDown > 0.0|30|等待回踩可能錯失單邊上漲。|
+|Channel|趨勢通道交易|(PA.UpChannel > 0.0 AND PA.position < 0.35)|(PA.position ≥ 0.8 OR PA.UpChannel = 0.0)|30|擬合線隨新轉折失效，通道不保證延續。|
+|Wedge|楔形突破|PA.WedgeUp > 0.0|close < SMA(n=20)|30|六個轉折點限制樣本量，越界仍可能反轉。|
+|Exhaust|趨勢衰竭反轉|((PA.WeakDown > 0.0 OR PA.BullDivergence > 0.0) AND RSI(n=14) < 45.0)|RSI(n=14) > 60.0|30|下跌減速不等於底部。|
+|SqueezePA|波動壓縮與擴張|(PA.Expansion > 0.0 AND PA.Compression max(10) 前1根 = 1.0 AND close > open)|PA.volatility < 1.0|30|擴張可能向下，方向確認有延遲。|

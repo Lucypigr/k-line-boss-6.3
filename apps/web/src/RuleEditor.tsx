@@ -1,3 +1,4 @@
+import { names, paramNames } from "./Action";
 import { frames, type Meta } from "./chartApi";
 
 export type Term = {
@@ -185,7 +186,10 @@ function Operand({
 							onChange={(e) => put({ ...t, output: e.target.value })}
 						>
 							{m.outputs.map((o) => (
-								<option key={o}>{o}</option>
+								<option key={o} value={o}>
+									{t.key === "PA" && names[o] ? `${names[o]} · ` : ""}
+									{o}
+								</option>
 							))}
 						</select>
 					</label>
@@ -193,7 +197,7 @@ function Operand({
 				{Object.entries(t.params).map(([key, v]) => (
 					<Numeric
 						key={key}
-						title={`${side} ${key}`}
+						title={`${side} ${paramNames[key] ?? key}`}
 						value={v}
 						min={m?.params[key]?.min}
 						max={m?.params[key]?.max}

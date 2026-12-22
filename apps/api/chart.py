@@ -11,6 +11,9 @@ from pydantic import BaseModel, Field
 from packages.data.catalog import current
 from packages.data.quality import STEPS
 from packages.indicators.registry import REGISTRY, validate
+from packages.price_action.engine import analyze
+from packages.price_action.registry import META, Settings
+from packages.price_action.registry import REGISTRY as PATTERNS
 
 from .store import connect
 from .transfers import Series, midnight
@@ -23,6 +26,7 @@ class Study(BaseModel):
 
 
 class ChartRequest(Series):
+    action: Settings | None = None
     source: str = Field(pattern=r"^[a-zA-Z0-9_-]{2,60}$")
     benchmark: str | None = None
     studies: list[Study] = Field(default_factory=list, max_length=16)
@@ -81,6 +85,8 @@ def chart_router(root):
     @router.get("/registry")
     def registry():
         return {
+            "action": META,
+            "patterns": PATTERNS,
             "indicators": list(REGISTRY.values()),
             "unavailable": {
                 "Volume Profile": "需要逐筆成交價與數量，OHLCV 無法還原逐價成交量。"
@@ -154,9 +160,22 @@ def chart_router(root):
                     cache_hit=hit,
                 )
             )
+        history = []
+        if req.action and len(page):
+            try:
+                history = analyze(
+                    data.loc[: page.index[-1]],
+                    step,
+                    req.action.model_dump(),
+                    f"{req.source}/{req.symbol}",
+                    int(page.index[0]),
+                )
+            except ValueError as e:
+                raise HTTPException(422, str(e)) from e
         first = int(selected.index[0])
         last = int(selected.index[-1])
         return dict(
+            action=history,
             snapshot=snapshot,
             base=base,
             step=step,

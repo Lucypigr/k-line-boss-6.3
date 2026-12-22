@@ -9,7 +9,7 @@ from packages.indicators.pipeline import FrameCache, align, feature, resample
 from .schema import RAW, Group, Term, describe
 
 
-def evaluate(data, s, benchmark=None):
+def evaluate(data, s, benchmark=None, sink=None):
     p = s.program
     step = STEPS[s.frame]
     length = len(data)
@@ -23,6 +23,14 @@ def evaluate(data, s, benchmark=None):
     ix = data.index.to_numpy() + step
     traces = []
     values = {}
+    patterns = {}
+    configs = {
+        (t.frame or s.frame, tuple(t.params.items()))
+        for t in p.terms()
+        if t.key == "PA"
+    }
+    if length * len(configs) > 500000:
+        raise ValueError("價格行為運算量過大，請縮短期間或減少參數組合")
 
     def read(t):
         if not isinstance(t, Term):
@@ -34,6 +42,28 @@ def evaluate(data, s, benchmark=None):
         if t.key in RAW:
             native = resample(data, step, seconds)[t.key].copy()
             native.index = native.index + seconds
+        elif t.key == "PA":
+            from packages.price_action.engine import analyze
+
+            key_pa = (seconds, tuple(t.params.items()))
+            if key_pa not in patterns:
+                patterns[key_pa] = analyze(
+                    resample(data, step, seconds),
+                    seconds,
+                    t.params,
+                    market=f"{s.source}/{s.symbol}",
+                    sink=sink,
+                    outputs=sorted(
+                        {
+                            operand.output
+                            for operand in p.terms()
+                            if operand.key == "PA"
+                            and (operand.frame or s.frame) == (t.frame or s.frame)
+                            and operand.params == t.params
+                        }
+                    ),
+                )
+            native = patterns[key_pa][t.output]
         else:
             native = feature(
                 data,
@@ -120,12 +150,25 @@ def evaluate(data, s, benchmark=None):
         for order in result["orders"]:
             protective = order["kind"] in ("stop", "take", "timeout")
             pos = offset + order["bar"] - 1
-            order["confirmed_at"] = int(ix[pos]) if not protective else None
+            order["confirmed_at"] = (
+                int(ix[pos]) if not protective or order["kind"] == "timeout" else None
+            )
             order["trigger"] = dict(stop="停損", take="停利", timeout="持倉到期").get(
                 order["kind"], "進場" if order["buy"] else "出場"
             )
             order["checks"] = (
-                []
+                [
+                    dict(
+                        section="風控",
+                        rule="持倉根數 ≥ 上限",
+                        left=order["held"],
+                        right=p.maxHold,
+                        met=order["held"] >= p.maxHold,
+                        previous=None,
+                    )
+                ]
+                if order["kind"] == "timeout"
+                else []
                 if protective
                 else [
                     dict(

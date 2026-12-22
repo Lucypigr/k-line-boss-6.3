@@ -10,7 +10,9 @@ M01 v0.1.0 候選已實作。由 m00/workstation 的 9291cfe 延續至 m01/marke
 M02 v0.2.0 候選 m02/chart-features 從 fac984e 接續。完成技術圖表、35 種後端指標與多週期確認時間。逐價成交量分布須等待逐筆資料。[實測與限制](docs/VERIFICATION_M02.md)。
 M03 v0.3.0 從 db5d7f1 延續至 m03/backtest。事件式為準、向量化初篩、五個驗證範本及背景回測中心已整合。見 [M03 實測](docs/VERIFICATION_M03.md)。
 
-M04 v0.4.0 候選 m04/workshop 從 f1da96d 延續。完成 16 個範本、結構化編輯、版本保存與同快照比較。見 [策略規格](docs/STRATEGY_SPEC.md) 和 [驗收](docs/VERIFICATION_M04.md)。停在 M04。
+M04 v0.4.0 候選 m04/workshop 從 f1da96d 延續。完成 16 個範本、結構化編輯、版本保存與同快照比較。見 [策略規格](docs/STRATEGY_SPEC.md) 和 [驗收](docs/VERIFICATION_M04.md)。
+
+M05 v0.5.0 從 b877c62 延續至 m05/price-action。新增 53 個價格行為事件或狀態、25 個數值欄位、8 個策略、逐根重播與證據封存。見 [定義](docs/PRICE_ACTION_SPEC.md) 和 [驗收](docs/VERIFICATION_M05.md)。停在 M05。
 
 ## 01｜產品定位與成功標準
 

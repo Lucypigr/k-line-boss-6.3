@@ -69,6 +69,23 @@ def check(root):
                         int(row[4]) == len(a["fills"])
                         and abs(float(row[6]) - 100 * a["stats"]["total"]) < 0.00001
                     )
+                if item["program"]["category"] != "價格行為":
+                    prefix = f"|{symbol}|{frame}|{key}|"
+                    old = next(
+                        r.split("|")
+                        for r in Path("docs/VERIFICATION_M04.md")
+                        .read_text(encoding="utf8")
+                        .splitlines()
+                        if r.startswith(prefix)
+                    )
+                    assert (
+                        int(old[4]) == len(a["fills"])
+                        and int(old[5]) == a["stats"]["trades"]
+                    )
+                    for col, metric in [(6, "total"), (7, "drawdown")]:
+                        assert (
+                            abs(float(old[col]) - 100 * a["stats"][metric]) <= 0.000051
+                        )
                 print(
                     symbol,
                     frame,
@@ -79,6 +96,13 @@ def check(root):
                     round(a["stats"]["drawdown"] * 100, 4),
                     *te,
                     *tv,
+                    round(
+                        sum(
+                            a["stats"][field]
+                            for field in ("fees", "slippage", "spread")
+                        ),
+                        4,
+                    ),
                     flush=True,
                 )
     if sys.platform == "linux":

@@ -182,3 +182,85 @@ add(
     "有效價格持續持有，期末按市價估值，不主動平倉。",
     quote=True,
 )
+
+
+def action(key, name, entry, leave, risk, hold=30):
+    program = Program(
+        name=name, category="價格行為", entry=entry, exit=leave, maxHold=hold
+    )
+    REGISTRY[key] = dict(
+        key=key,
+        program=program.model_dump(),
+        risk=risk,
+        needs=sorted({t.output if t.key == "PA" else t.key for t in program.terms()}),
+    )
+
+
+def pa(name, op="gt", value=0):
+    return test(term("PA", name), op, value)
+
+
+action(
+    "Structure",
+    "市場結構趨勢追蹤",
+    pa("trend"),
+    pa("trend", "le", 0),
+    "Swing 確認有延遲，盤整時可能頻繁反轉。",
+    100,
+)
+action(
+    "RangeBreak",
+    "支撐壓力區間突破",
+    both(pa("BreakUp"), test(term("PA", "Range", lag=1), "eq", 1)),
+    test(close, "lt", term("EMA")),
+    "需先有雙側區域，突破可能失敗。",
+)
+action(
+    "Trap",
+    "假突破反轉",
+    pa("FalseDown"),
+    test(term("RSI"), "gt", 60),
+    "收復支撐後仍可能再次下跌。",
+)
+action(
+    "Retest",
+    "突破回踩確認",
+    pa("RetestUp"),
+    pa("BreakDown"),
+    "等待回踩可能錯失單邊上漲。",
+)
+action(
+    "Channel",
+    "趨勢通道交易",
+    both(pa("UpChannel"), pa("position", "lt", 0.35)),
+    dict(op="or", children=[pa("position", "ge", 0.8), pa("UpChannel", "eq", 0)]),
+    "擬合線隨新轉折失效，通道不保證延續。",
+)
+action(
+    "Wedge",
+    "楔形突破",
+    pa("WedgeUp"),
+    test(close, "lt", term("SMA")),
+    "六個轉折點限制樣本量，越界仍可能反轉。",
+)
+action(
+    "Exhaust",
+    "趨勢衰竭反轉",
+    both(
+        dict(op="or", children=[pa("WeakDown"), pa("BullDivergence")]),
+        test(term("RSI"), "lt", 45),
+    ),
+    test(term("RSI"), "gt", 60),
+    "下跌減速不等於底部。",
+)
+action(
+    "SqueezePA",
+    "波動壓縮與擴張",
+    both(
+        pa("Expansion"),
+        test(term("PA", "Compression", lag=1, window=10, roll="max"), "eq", 1),
+        test(close, "gt", term("open")),
+    ),
+    pa("volatility", "lt", 1),
+    "擴張可能向下，方向確認有延遲。",
+)

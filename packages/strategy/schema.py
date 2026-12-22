@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from packages.data.quality import STEPS
 from packages.indicators.registry import REGISTRY, validate
+from packages.price_action.registry import META, Settings
 
 Frame = Literal["1m", "5m", "15m", "1h", "4h", "1d"]
 RAW = ("open", "high", "low", "close", "volume")
@@ -33,6 +34,10 @@ class Term(Strict):
         if self.key in RAW:
             if self.params or self.output != "value":
                 raise ValueError("原始行情沒有額外參數或輸出")
+        elif self.key == "PA":
+            self.params = Settings.model_validate(self.params).model_dump()
+            if self.output not in META["outputs"]:
+                raise ValueError("價格行為欄位不存在")
         else:
             self.params = validate(self.key, self.params)
             for name, meta in REGISTRY[self.key]["params"].items():

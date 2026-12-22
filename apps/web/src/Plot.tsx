@@ -1,3 +1,4 @@
+import { match, type Overlay } from "./Action";
 import { useEffect, useRef } from "react";
 import {
 	CandlestickSeries,
@@ -29,6 +30,7 @@ export function tint(line: Line, index: number) {
 		: palette[(index + (palette.indexOf(line.color) + 1)) % palette.length];
 }
 type Props = {
+	overlay?: Overlay;
 	data: Pick<View, "step" | "snapshot" | "more" | "studies"> & {
 		bars: Omit<View["bars"][number], "available_at" | "confirmed_at">[];
 	};
@@ -50,6 +52,7 @@ type Props = {
 	control: { current: IChartApi | null };
 };
 export default function Plot({
+	overlay,
 	data,
 	performance,
 	lines,
@@ -166,6 +169,141 @@ export default function Plot({
 				color: b.close >= b.open ? "#269e85" : "#c64f65",
 			})),
 		);
+		if (overlay) {
+			const { rows, layers, groups, search } = overlay;
+			const marks = [];
+			let lastIndex = -10;
+			const priority = [
+				"突破",
+				"結構",
+				"楔形",
+				"衰竭",
+				"轉折",
+				"通道",
+				"區域",
+				"波量",
+				"K 棒",
+			];
+			for (let j = 0; j < rows.length; j++) {
+				const candidates = rows[j].events.filter((e) =>
+					search ? match(e.kind, search) : layers.includes(groups[e.kind]),
+				);
+				const rank = (kind: string) =>
+					priority.indexOf(groups[kind]) * 2 +
+					Number(/^(Swing|Invalid|Continue)/.test(kind));
+				const e = candidates.sort((a, b) => rank(a.kind) - rank(b.kind))[0];
+				if (!e || (!search && lastIndex >= 0 && j - lastIndex < 6)) continue;
+				lastIndex = j;
+				const down = /Down|High|HH|LH|Bear|Upper|Resistance/.test(e.kind);
+				marks.push({
+					time: times[j],
+					position: down ? ("aboveBar" as const) : ("belowBar" as const),
+					color: down ? "#ff907c" : "#5cdab9",
+					shape: "circle" as const,
+					size: 0.6,
+					text: e.kind
+						.replace("Swing", "S")
+						.replace("Invalid", "×")
+						.replace("Expanding", "擴張")
+						.replace("Converging", "收斂")
+						.replace("Retest", "回踩")
+						.replace("Wedge", "楔")
+						.replace("Channel", "通道")
+						.replace("CHoCH", "MSS")
+						.replace("Down", "↓")
+						.replace("Up", "↑"),
+				});
+			}
+			createSeriesMarkers(candle, marks);
+			// A distinct retrospective layer, shown only on explicit search.
+			if (search) {
+				const chosen = rows
+					.flatMap((r) => r.events)
+					.reverse()
+					.find(
+						(e) =>
+							match(e.kind, search) &&
+							e.metrics.slopeHigh != null &&
+							layers.includes(groups[e.kind]),
+					);
+				if (chosen) {
+					const end = chosen.confirmed_at - data.step;
+					const start = Math.max(chosen.formed_at, times[0]);
+					if (start < end) {
+						for (const [key, slope] of [
+							["upper", "slopeHigh"],
+							["lower", "slopeLow"],
+						]) {
+							const line = chart.addSeries(LineSeries, {
+								color: "#c891ff",
+								lineStyle: LineStyle.Dashed,
+								lineWidth: 2,
+								priceLineVisible: false,
+								lastValueVisible: false,
+								crosshairMarkerVisible: false,
+							});
+							const value = chosen.metrics[key];
+							line.setData([
+								{
+									time: start as UTCTimestamp,
+									value:
+										value - (chosen.metrics[slope] * (end - start)) / data.step,
+								},
+								{ time: end as UTCTimestamp, value },
+							]);
+						}
+					}
+				}
+			}
+			function draw(key: string, color: string, zone: boolean, side = 0) {
+				const segments: { time: UTCTimestamp; value: number }[][] = [];
+				let split = true;
+				rows.forEach(({ values: v, gap }, j) => {
+					const visible = zone
+						? layers.includes("區域")
+						: layers.includes(v.channel != null ? "通道" : "楔形");
+					const value = v[key];
+					if (!visible || value == null) {
+						split = true;
+						return;
+					}
+					if (
+						split ||
+						gap ||
+						(zone && v[key] !== rows[j - 1]?.values[key]) ||
+						(!zone &&
+							rows[j].events.some(
+								(e) =>
+									e.persistent && ["通道", "楔形"].includes(groups[e.kind]),
+							))
+					)
+						segments.push([]);
+					segments[segments.length - 1].push({
+						time: times[j],
+						value: value + side * (v[`${key}Band`] ?? 0),
+					});
+					split = false;
+				});
+				for (const points of segments.slice(-24)) {
+					const line = chart.addSeries(LineSeries, {
+						color,
+						lineWidth: 1,
+						lineStyle: zone ? LineStyle.Dashed : LineStyle.Solid,
+						priceLineVisible: false,
+						lastValueVisible: false,
+						crosshairMarkerVisible: false,
+						pointMarkersVisible: points.length === 1,
+					});
+					line.setData(points);
+				}
+			}
+			for (const side of [-1, 1]) {
+				draw("support", "#43cfa9", true, side);
+				draw("resistance", "#ff8465", true, side);
+			}
+			draw("upper", "#e8bb62", false);
+			draw("lower", "#e8bb62", false);
+		}
 		if (performance) {
 			createSeriesMarkers(
 				candle,
@@ -293,7 +431,7 @@ export default function Plot({
 			control.current = null;
 			chart.remove();
 		};
-	}, [data, lines, meta, zone, hover, control, performance]);
+	}, [data, lines, meta, zone, hover, control, performance, overlay]);
 	return (
 		<div
 			ref={host}

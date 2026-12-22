@@ -94,6 +94,7 @@ export type Report = {
 	strategyHash?: string;
 	ruleHash?: string;
 	strategyVersion?: string;
+	priceActionVersion?: string;
 	coverageWarning: boolean;
 	spec: Config;
 	stats: Record<string, number | null>;
@@ -468,6 +469,7 @@ export function Results({
 						"trades.csv",
 						"ledger.csv",
 						"report.json",
+						...(r.priceActionVersion ? ["patterns.jsonl.gz"] : []),
 					].map((f) => (
 						<a href={`${base}/${id}/${f}`} key={f} download={f}>
 							{f}

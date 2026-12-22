@@ -16,6 +16,8 @@ export type Meta = {
 	>;
 };
 export type Registry = {
+	action: Meta;
+	patterns: Record<string, string>;
 	indicators: Meta[];
 	unavailable: Record<string, string>;
 };
@@ -55,6 +57,7 @@ export type Result = {
 	warmup: number;
 };
 export type View = {
+	action?: import("./Action").ActionRow[];
 	snapshot: string;
 	base: string;
 	step: number;
@@ -131,6 +134,7 @@ export function merge(earlier: View, current: View): View {
 	return {
 		...current,
 		more: earlier.more,
+		action: [...(earlier.action ?? []), ...(current.action ?? [])],
 		bars: [...earlier.bars, ...current.bars],
 		studies: current.studies.map((s, i) => ({
 			...s,

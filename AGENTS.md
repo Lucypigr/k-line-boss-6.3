@@ -1,7 +1,7 @@
 # QuantLab 工程約定
 先核對分支、版本、HANDOFF、PLAN、CHANGELOG、相應階段 Prompt 和驗收報告。只執行指派里程碑。package.json 為版本來源。鎖定 Python 3.12 及 Node 24 相容依賴。修改架構時記錄 ADR。
 以繁中和台灣日期更新交接及開發日誌。依 docs/TESTING.md 完整回歸。驗收前不覆蓋 main。
-不得購買服務、公開資料目錄、上傳帳戶或秘密、以 fixture 充當市場資料或在測試送單。M00 至 M04 僅 RESEARCH，live 固定 false。
+不得購買服務、公開資料目錄、上傳帳戶或秘密、以 fixture 充當市場資料或在測試送單。M00 至 M05 僅 RESEARCH，live 固定 false。
 
 M01 以 docs/DATA_SOURCES.md 與 docs/VERIFICATION_M01.md 接續。CI 僅使用隔離 fixture，真實行情須單獨執行 scripts.verify_spot 驗證。
 
@@ -10,3 +10,5 @@ M02 先讀 docs/VERIFICATION_M02.md、INDICATORS.md。公式只在 packages/indi
 M03 先讀 docs/BACKTEST.md、VERIFICATION_M03.md 與 ARCHITECTURE.md。訊號以確認時點為限，事件式作正式驗證。撮合改動須核對手算、兩條路徑、版本重跑與實際資料 scripts.verify_backtest。不得將本機報表和行情推到遠端。
 
 M04 先讀 docs/STRATEGY_SPEC.md、VERIFICATION_M04.md 及 M02、M03 契約。規則限結構化白名單，禁止字串執行與任意檔案讀取。保留版本、歷史行情快照及原五策略。變動需驗惡意輸入、截斷、雙引擎、版本重播與真實資料 scripts.verify_workshop。
+
+M05 先讀 docs/PRICE_ACTION_SPEC.md、VERIFICATION_M05.md、STRATEGY_SPEC.md。packages/price_action 的 push 只消費當下已知資料。不得回填轉折訊號。修改必須保留公式版本、證據與失效時間，驗證標準型態、前綴、圖表重播、策略雙引擎及 scripts.verify_action。不得上傳本機型態封存或行情。

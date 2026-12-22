@@ -22,3 +22,6 @@ M02 的真實行情期間、重跑指令與計時範圍見 [驗收報告](VERIFI
 
 ## M04
 依上方完整流程執行。tests/test_strategy.py 驗證規則安全、指標、暖機、風控、版本及 API。tests/workshop.spec.ts 在桌機與觸控模式驗證編輯、版本、JSON 及比較。使用既有真實行情另跑 python -m scripts.verify_backtest 和 python -m scripts.verify_workshop，範圍見 VERIFICATION_M04.md。
+
+## M05
+沿用全套測試。tests/test_action.py 與 tests/action.spec.ts 覆蓋辨識、失效、回看、封存與工坊。在停機且已有 M02 原始資料的工作站執行 python -m scripts.verify_action。--scan 只驗逐根與前綴，--bench 只驗 96 組雙引擎。不要在同一 dist 同時建置和執行 E2E。詳見 VERIFICATION_M05.md。

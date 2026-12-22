@@ -414,7 +414,11 @@ export default function Workshop({
 				onChange={(v) => edit({ [k]: v })}
 			/>
 		));
-	const ctx = { all: registry.indicators, frame: s.frame, advanced };
+	const ctx = {
+		all: [...registry.indicators, registry.action],
+		frame: s.frame,
+		advanced,
+	};
 	return (
 		<div className="ws">
 			<div className="wrow whead">

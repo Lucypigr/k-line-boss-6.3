@@ -262,6 +262,7 @@ def simulate(data, signals, s, progress=lambda p: None, *, book_factory=Book):
             )
         ):
             book.place(i, t, False, "timeout", float(close[i - 1]))
+            book.orders[-1]["held"] = i - book.entry_index
         if action and not (
             book.pending and book.pending["kind"] in ("stop", "take", "timeout")
         ):

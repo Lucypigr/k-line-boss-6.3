@@ -1,4 +1,5 @@
 import csv
+import gzip
 import hashlib
 import io
 import json
@@ -45,7 +46,7 @@ def snapshot(db, s):
     raise HTTPException(404, "找不到期間內的資料")
 
 
-def compute(root, s, snap, progress):
+def compute(root, s, snap, progress, sink=None):
     step = STEPS[s.frame]
     small = STEPS[snap["base"]]
     progress(2)
@@ -65,7 +66,7 @@ def compute(root, s, snap, progress):
             interval = STEPS[r["base"]]
             ref = resample(load(root, r["parts"], interval), interval, step)
             ref = ref.loc[ref.index + step <= r["cutoff"]]
-        signals, explain = evaluate(data, s, ref)
+        signals, explain = evaluate(data, s, ref, sink)
         decisions = signals[mask]
     else:
         decisions = targets(data, s)[mask]
@@ -75,6 +76,10 @@ def compute(root, s, snap, progress):
     if s.program:
         explain(result, data.index[0])
         result.update(identity(s))
+        if any(t.key == "PA" for t in s.program.terms()):
+            from packages.price_action.registry import VERSION as PA_VERSION
+
+            result["priceActionVersion"] = PA_VERSION
     ledger = result.pop("ledger")
     baseline = s.model_copy(
         update=dict(
@@ -151,9 +156,33 @@ def work(root, job, s, snap):
                     raise Cancelled
 
         try:
-            result, ledger = compute(root, s, snap, progress)
             folder = root / "runs" / str(job)
             folder.mkdir(parents=True, exist_ok=True)
+            if s.program and any(t.key == "PA" for t in s.program.terms()):
+                with gzip.open(
+                    folder / "patterns.jsonl.gz", "wt", encoding="utf8", compresslevel=2
+                ) as stream:
+
+                    def save(row):
+                        stream.write(
+                            json.dumps(
+                                row,
+                                ensure_ascii=False,
+                                allow_nan=False,
+                                separators=(",", ":"),
+                            )
+                            + "\n"
+                        )
+                        if row["time"] // row["step"] % 512 == 0:
+                            if not db.execute(
+                                "SELECT 1 FROM runs WHERE id=? AND status='running'",
+                                (job,),
+                            ).fetchone():
+                                raise Cancelled
+
+                    result, ledger = compute(root, s, snap, progress, save)
+            else:
+                result, ledger = compute(root, s, snap, progress)
             (folder / "report.json").write_text(
                 json.dumps(result, allow_nan=False), encoding="utf8"
             )
@@ -266,6 +295,7 @@ def backtest_router(root):
             "bars.json",
             "ledger.csv",
             "orders.csv",
+            "patterns.jsonl.gz",
             "fills.csv",
             "trades.csv",
         ],
@@ -273,6 +303,12 @@ def backtest_router(root):
         if read(job)["status"] != "done":
             raise HTTPException(409, "尚未完成")
         path = root / "runs" / str(job)
+        if file == "patterns.jsonl.gz":
+            if not (path / file).is_file():
+                raise HTTPException(404, "沒有價格行為紀錄")
+            return FileResponse(
+                path / file, filename=file, media_type="application/gzip"
+            )
         if file in ("report.json", "bars.json", "ledger.csv"):
             return FileResponse(path / file, filename=file)
         rows = json.loads((path / "report.json").read_text(encoding="utf8"))[
@@ -280,7 +316,9 @@ def backtest_router(root):
         ]
         buf = io.StringIO()
         if rows:
-            writer = csv.DictWriter(buf, fieldnames=rows[0])
+            writer = csv.DictWriter(
+                buf, fieldnames=list(dict.fromkeys(k for r in rows for k in r))
+            )
             writer.writeheader()
             writer.writerows(rows)
         return Response(
