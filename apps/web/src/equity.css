@@ -1,0 +1,111 @@
+.eq .eqHead,
+.eqSearch,
+.eqList > div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+.eq .eqHead {
+	flex-wrap: wrap;
+}
+.eqHead > div {
+	flex: 1;
+	min-width: 135px;
+}
+.eq > .eqHead {
+	padding: 20px 0 0;
+}
+.eq > .eqHead h2 {
+	margin: 8px 0;
+	font-size: 24px;
+}
+.eq small,
+.eq .eqMsg,
+.eq button[aria-pressed="true"] {
+	color: var(--mint);
+}
+.eq small {
+	display: block;
+	font-size: 12px;
+	font-weight: 400;
+}
+.eqList {
+	max-height: 440px;
+	overflow: auto;
+	margin: 16px 0;
+}
+.eqList button {
+	border: 0;
+	background: none;
+	padding: 10px;
+	min-height: 44px;
+	text-align: left;
+}
+.eqList button:first-child {
+	flex: 1;
+	min-width: 0;
+}
+.eqList button[aria-pressed="true"],
+.eqList button:hover {
+	background: #153138;
+}
+.eqList b {
+	min-width: 48px;
+}
+.eqList > div,
+.eqItem {
+	border-bottom: 1px solid var(--line);
+	padding: 6px 0;
+}
+.eq summary {
+	cursor: pointer;
+	color: #bccee2;
+	margin: 15px 0;
+}
+.eq form {
+	display: grid;
+	gap: 10px;
+	grid-template-columns: minmax(0, 1fr);
+}
+.eq input,
+.eq select,
+.eq textarea {
+	min-width: 0;
+	max-width: 100%;
+	font-size: 16px;
+	padding: 9px;
+	border: 1px solid #334153;
+	background: #0b131d;
+	border-radius: 7px;
+}
+.eq textarea,
+.eqSearch input {
+	width: 100%;
+}
+.eq .eqGo {
+	color: #0c2526;
+	background: var(--mint);
+	font-weight: bold;
+}
+.eq button:disabled {
+	opacity: 0.45;
+}
+@media (max-width: 760px) {
+	.eqList {
+		max-height: 216px;
+	}
+	.market.eq .desk {
+		display: block;
+	}
+	.eq .pad {
+		padding: 14px;
+	}
+	.eq .controls label {
+		flex: 1;
+		min-width: 120px;
+	}
+	.eq input[type="date"] {
+		width: 100%;
+	}
+}

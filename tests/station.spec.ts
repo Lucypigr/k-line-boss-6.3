@@ -11,7 +11,7 @@ test("workstation and all centers", async ({ page, isMobile }, info) => {
 		).toBe(true);
 	await page.goto("/");
 	await expect(page.getByText("工作站運作正常")).toBeVisible();
-	await expect(page.getByText("尚未接入")).toHaveCount(2);
+	await expect(page.getByText("股票與 ETF 日線")).toHaveCount(2);
 	await assertWidth();
 	await page.screenshot({ path: info.outputPath("home.png"), fullPage: true });
 	const run = page.getByText("執行儲存檢查");
@@ -21,7 +21,7 @@ test("workstation and all centers", async ({ page, isMobile }, info) => {
 	await page.reload();
 	await expect(page.locator(".job").first()).toContainText("檢查通過");
 	await page.getByText("美股").click();
-	await expect(page.getByText("美股商品搜尋與行情圖表尚未實作")).toBeVisible();
+	await expect(page.getByText("美股日線資料庫")).toBeVisible();
 	for (const name of [
 		"市場中心",
 		"策略工坊",
@@ -36,9 +36,12 @@ test("workstation and all centers", async ({ page, isMobile }, info) => {
 		await page.getByRole("button", { name, exact: true }).click();
 		await expect(
 			page.getByRole("heading", {
-				name: ["回測中心", "策略工坊", "研究中心"].includes(name)
-					? new RegExp(`^${name}$`)
-					: /尚未實作/,
+				name:
+					name === "市場中心"
+						? /美股日線資料庫/
+						: ["回測中心", "策略工坊", "研究中心"].includes(name)
+							? new RegExp(`^${name}$`)
+							: /尚未實作/,
 			}),
 		).toBeVisible();
 		await assertWidth();

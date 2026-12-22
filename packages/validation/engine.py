@@ -44,6 +44,11 @@ class Sample:
         self.days = (until - plan.start).days
 
         def read(symbol):
+            if "equity" in snap:
+                from packages.equity.store import read as equities
+
+                meta = snap if symbol == m.symbol else snap["reference"]
+                return equities(root, meta["equity"], stamp(plan.start), stamp(until))
             parts = []
             for phase in ("train", "validation", "holdout"):
                 left = self.days - len(parts)
@@ -69,11 +74,20 @@ class Sample:
         self.ref = read(m.reference) if m.reference else None
         self.signals = {}
 
+    def bound(self, i):
+        return (
+            int(self.data.index.searchsorted(stamp(self.start) + i * 86400))
+            if "eq" in self.data.attrs
+            else i * self.per
+        )
+
     def date(self, i):
         return (self.start + timedelta(days=i)).isoformat()
 
     def run(self, s, a, b, delay=0, hold=False, fast=False):
-        lo, hi = a * self.per, b * self.per
+        lo, hi = self.bound(a), self.bound(b)
+        if hi - lo < 2:
+            raise ValueError("窗口交易日不足")
         assert 0 <= lo < hi <= len(self.data)
         if hold:
             s = s.model_copy(
@@ -150,15 +164,20 @@ def walk(sample, group, p):
             u = h["ledger"].equity.to_numpy() / s.cash
         else:
             row["reason"] = "訓練無可用交易，維持現金"
-            v = np.ones((d - c) * sample.per)
+            v = np.ones(sample.bound(d) - sample.bound(c))
             baseline = group[0][1]
             h = sample.run(baseline, c, d, hold=True)
             u = h["ledger"].equity.to_numpy() / baseline.cash
             row["benchmark"] = h["stats"]["total"] if h["fills"] else None
         for t, x, y in zip(
-            sample.data.index[c * sample.per : d * sample.per], v, u, strict=True
+            sample.data.index[sample.bound(c) : sample.bound(d)], v, u, strict=True
         ):
-            curve.append([int(t) + sample.step, float(x * capital), float(y * base)])
+            available = int(t) + sample.step
+            if "eq" in sample.data.attrs:
+                from packages.equity.rules import day, session
+
+                available = session(sample.data.attrs["eq"]["market"], day(t))[1] + 1800
+            curve.append([available, float(x * capital), float(y * base)])
         capital *= v[-1]
         base *= u[-1]
         folds.append(row)
@@ -247,6 +266,9 @@ def stress(sample, s, a, b):
         try:
             if left >= right:
                 raise ValueError()
+            if "eq" in sample.data.attrs and "taker" in change:
+                change = dict(taker=s.taker + 15, maker=s.maker + 15)
+                label = "股票附加費 +15 bp"
             alt = Spec.model_validate(s.model_dump() | change)
             r = sample.run(alt, left, right, delay)
             rows.append(

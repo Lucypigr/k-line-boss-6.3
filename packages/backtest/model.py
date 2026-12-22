@@ -12,7 +12,7 @@ Frame = Literal["1m", "5m", "15m", "1h", "4h", "1d"]
 
 
 class Spec(BaseModel, validate_default=True, extra="forbid", allow_inf_nan=False):
-    symbol: str = Field(pattern=r"^[\p{L}0-9]{2,40}$")
+    symbol: str = Field(pattern=r"^[\p{L}0-9][\p{L}0-9.-]{0,39}$")
     source: str = Field(pattern=r"^[a-zA-Z0-9_-]{2,60}$")
     frame: Frame
     start: date
@@ -20,7 +20,7 @@ class Spec(BaseModel, validate_default=True, extra="forbid", allow_inf_nan=False
     signal_frame: Frame | None = None
     strategy: Literal["Hold", "SMA", "EMA", "RSI", "Donchian", "Rules"] = "SMA"
     program: Program | None = None
-    reference: str | None = Field(None, pattern=r"^[\p{L}0-9]{2,40}$")
+    reference: str | None = Field(None, pattern=r"^[\p{L}0-9][\p{L}0-9.-]{0,39}$")
     revision: int | None = Field(None, gt=0, le=2**63 - 1, strict=True)
     engine: Literal["event", "vector"] = "event"
     fast: int = Field(10, ge=2, le=2000)
@@ -66,6 +66,10 @@ class Spec(BaseModel, validate_default=True, extra="forbid", allow_inf_nan=False
 
 
 def targets(data, s):
+    if "eq" in data.attrs:
+        from packages.equity.store import contiguous
+
+        data = contiguous(data)
     """Confirmed close decisions. -1 means no new instruction."""
     step = STEPS[s.frame]
     target = STEPS[s.signal_frame or s.frame]

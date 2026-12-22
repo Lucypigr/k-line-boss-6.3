@@ -44,4 +44,4 @@ class CorporateActions(Protocol):
     ) -> Iterable[dict]: ...
 
 
-CALENDARS = {"CRYPTO": "UTC-24x7", "TW": None, "US": None}
+CALENDARS = {"CRYPTO": "UTC-24x7", "TW": "Asia/Taipei", "US": "America/New_York"}

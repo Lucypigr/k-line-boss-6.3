@@ -55,6 +55,11 @@ class Runner:
 
         def dataset(symbol):
             def make():
+                if "equity" in m:
+                    from packages.equity.store import read as equities
+
+                    meta = m if symbol == s.symbol else m["reference"]
+                    return equities(self.root, meta["equity"], stamp(plan.start), end)
                 parts = m["train"][symbol] + (
                     m["validation"][symbol] if validation else []
                 )

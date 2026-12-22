@@ -7,11 +7,11 @@ def ratio(a, b):
     return float(a / b) if b and np.isfinite(a / b) else None
 
 
-def report(equity, position, close, fills, trades, initial, step):
+def report(equity, position, close, fills, trades, initial, step, annual_sessions=None):
     curve = np.r_[initial, equity]
     dd = 1 - curve / np.maximum.accumulate(curve)
     r = np.diff(curve) / curve[:-1]
-    year = 365 * 86400 / step
+    year = annual_sessions or 365 * 86400 / step
     duration = np.arange(len(dd)) - np.maximum.accumulate(
         np.where(dd == 0, np.arange(len(dd)), 0)
     )

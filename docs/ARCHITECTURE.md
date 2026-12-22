@@ -37,3 +37,6 @@ SQLite schema 2 增加 library、revisions、favorites。交易鎖避免同一�
 
 ## ADR M07 · 2026-12-23 · 預登記、保留資料及證據
 沿用 M06 試驗和 M03 撮合，SQLite schema 2 追加 evidence、audit、exposures。先以 BEGIN IMMEDIATE 核對版本、重疊及順序，提交不可重用的日期紀錄後才派發單機背景工作。中斷後寧可標示證據不足也不自動補讀。代價是開啟後即使任務失敗也不能讓該段恢復未用狀態。使用原有 NumPy 和 Python 標準庫，不引入遠端服務。完整假設見 VALIDATION_SPEC.md。
+
+## ADR 0009 · M08 交易日與資金分離
+保留 M01 分區與 24×7 交易路徑。股票以 packages/equity 實作既有 Provider、TradingCalendar 與 CorporateActions 契約。SQLite 追加 securities、series_eq，不改舊表和使用者版本。來源前綴 eq- 分派，股票每版以不可變 Parquet 存原價，逐列雜湊與規則、事件、商品和來源一起封存。讀取按日期下推。資料與策略版號沿用原有快照，不讓最新主檔改寫歷史交易。另存後保留歷史版本，舊回測可重播，沒有任意版本回滾。股票交易日映射隔離於資料、指標、回測和時間窗口邊界。apps/api/equities.py 提供 GET /api/equity/{TW|US}、POST sync、register、watch、save。同源保護沿用 M00。同步式下載會占用一個工作執行緒，單機共用行情寫鎖，長下載可按月分批。

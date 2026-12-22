@@ -122,17 +122,35 @@ def market_router(root):
                 "authentication": "none",
             },
             "user_attested": local,
-            "inactive": ["TW", "US"],
+            "equities": {
+                "TW": ["TWSE", "TPEX", "file"],
+                "US": ["IEX", "AVdemo", "file"],
+            },
+            "inactive": [],
         }
 
     @router.get("/overview")
-    def overview():
+    def overview(equities: bool = False):
+        from packages.equity.store import datasets
+
         with connect(root) as db:
             return {
                 "watch": [
                     r[0] for r in db.execute("SELECT symbol FROM watch ORDER BY symbol")
                 ],
-                "datasets": catalog(db),
+                "datasets": catalog(db)
+                + (
+                    [
+                        {
+                            k: v
+                            for k, v in row.items()
+                            if k not in ("days", "events", "license")
+                        }
+                        for row in datasets(db)
+                    ]
+                    if equities
+                    else []
+                ),
                 "jobs": transfers(db),
                 "frames": list(STEPS),
             }

@@ -1,3 +1,8 @@
+# QuantLab M08 · v0.8.0
+2026-12-23 台灣。m08/markets 自 m07/validation c408b2f。候選提交以 git log -1 和同一 SHA Actions 為準。先停機備份整個 local/，再依 README 更新。市場中心 → 台股或美股 → 同步主檔 → 搜尋及下載 → 圖表。股票資料、事件與交易規則在 packages/equity，入口 apps/api/equities.py、apps/web/src/Equity.tsx。見 docs/VERIFICATION_M08.md、MARKET_RULES.md、CORPORATE_ACTIONS.md。235 項本機通過。工作站股票 974 根、研究 #6、#7、證據 #3 僅開發期。M07 #1、#2 原樣保留，兩商品 2025 第四季與 M08 四檔 2025 全年均已查看。禁止將舊資料重新標為未使用。舊版驗證會核對程式簽章，不可覆寫。
+
+尚缺真實 IEX 與美股 ETF、完整歷史公司行為及歷史母體、iPhone 實機。未啟用盤外、零股、當沖或實盤。無 M09。
+
 # QuantLab M07 · v0.7.0
 2026-12-23（台灣），m07/validation 自 m06/research 547e8ad。預登記提交 f4af820，最後候選以 git log -1 和同 SHA 的 GitHub Actions 為準。研究中心 → 統計驗證 → 證據紀錄。apps/api/evidence.py、packages/validation、apps/web/src/Evidence.tsx。研究與舊版本保留，先停機備份 local/，依 README 安裝。
 

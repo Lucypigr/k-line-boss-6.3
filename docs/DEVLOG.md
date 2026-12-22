@@ -24,3 +24,6 @@ m04/workshop b877c62 → m05/price-action。新增 packages/price_action，技�
 # 2026-12-23（台灣）QuantLab M07 · v0.7.0
 m07/validation 延續 547e8ad。加入預登記、統計、時間窗口、保留資料使用紀錄、證據中心及報告。f4af820 固定兩個候選和門檻。BTC、ETH 分別分析 250 個日線設定。兩案 PBO 80%、70%，DSR 88.71%、43.85%，OOS 淨報酬 −1.98%、−4.59%，均淘汰。各解鎖 OOS 及最終段一次。M06 曾做行情 QA，保留污染警示。未調整門檻。
 修正審查測試情境名稱與窄版曲線。乾淨隔離回歸 218 項，CI 以候選 SHA 為準。未驗證 iPhone、Safari 及實體 Windows。工程細節與限制見 VERIFICATION_M07.md。未部署、無帳戶與 M08，NT$0。
+
+# 2026-12-23（台灣）QuantLab M08 · v0.8.0
+基準 m07/validation c408b2f，候選 m08/markets。新增 packages/equity、apps/api/equities.py、Equity.tsx，接通圖表、策略、雙層回測、研究和驗證。同步 13,531 檔，四項真實股票與 ETF 樣本共 974 日線，96 組雙層一致，另四組 2024 虛擬貨幣一致。手算與交易區間檢查修正了台股每日最低價變數覆蓋。保留兩筆 M07 淘汰證據，股票研究八次無可晉級候選。乾淨本機 235 項通過。真實 IEX、US ETF、完整總報酬及 iPhone 實機未驗。未部署，無新費用或交易。驗收及 Actions 查詢見 VERIFICATION_M08.md。

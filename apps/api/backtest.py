@@ -30,6 +30,13 @@ class Cancelled(Exception):
 
 
 def snapshot(db, s):
+    if s.source.startswith("eq-"):
+        from packages.equity.store import freeze
+
+        try:
+            return freeze(db, s, midnight(s.start), midnight(s.end) + 86400)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
     step = STEPS[s.frame]
     for name, small in reversed(STEPS.items()):
         if small > step or step % small:
@@ -50,7 +57,13 @@ def compute(root, s, snap, progress, sink=None):
     step = STEPS[s.frame]
     small = STEPS[snap["base"]]
     progress(2)
-    data = resample(load(root, snap["parts"], small), small, step)
+    from packages.equity.store import read
+
+    data = (
+        read(root, snap["equity"], end=snap["cutoff"])
+        if "equity" in snap
+        else resample(load(root, snap["parts"], small), small, step)
+    )
     data = data.loc[
         (data.index + step <= snap.get("cutoff", time.time()))
         & (data.index < midnight(s.end) + 86400)
@@ -64,7 +77,11 @@ def compute(root, s, snap, progress, sink=None):
         if "reference" in snap:
             r = snap["reference"]
             interval = STEPS[r["base"]]
-            ref = resample(load(root, r["parts"], interval), interval, step)
+            ref = (
+                read(root, r["equity"], end=r["cutoff"])
+                if "equity" in r
+                else resample(load(root, r["parts"], interval), interval, step)
+            )
             ref = ref.loc[ref.index + step <= r["cutoff"]]
         signals, explain = evaluate(data, s, ref, sink)
         decisions = signals[mask]
@@ -128,6 +145,22 @@ def compute(root, s, snap, progress, sink=None):
         last=int(data.index[-1]),
         count=len(data),
     )
+    if "equity" in snap:
+        from packages.equity.rules import CURRENCY
+
+        meta = snap["equity"]
+        result.update(
+            coverageWarning=False,
+            engineVersion="0.8.0",
+            instrument=dict(
+                market=meta["market"],
+                symbol=s.symbol,
+                source=s.source,
+                calendar=meta["venue"],
+                currency=CURRENCY[meta["market"]],
+                leverage=1,
+            ),
+        )
     progress(93)
     return result, ledger
 

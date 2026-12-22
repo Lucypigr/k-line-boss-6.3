@@ -31,3 +31,6 @@ M02 的真實行情期間、重跑指令與計時範圍見 [驗收報告](VERIFI
 
 ## M07
 全套沿用原流程，另含 tests/test_validation.py、tests/validation.spec.ts。每次使用暫存資料庫與合成行情。真實資料僅可讀取既有封存，於原工作站執行 python -m scripts.verify_validation 1 2。請依實際證據 ID 調整。不要重跑保留區間。見 VERIFICATION_M07.md。
+
+## M08
+tests/test_equity.py 使用合成資料，tests/equity.spec.ts 驗證桌機與觸控。真實樣本只在明確用於工程驗證的資料庫執行 python -m scripts.verify_markets local。需先開啟工作站完成遷移、備妥四項 2025 日線後關閉工作站。該命令記錄已查看區間，會使股票期間不再是未使用樣本。檢查輸出四個商品各 24 組，保留 M07 已解鎖證據不重跑。詳見 VERIFICATION_M08.md。

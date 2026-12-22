@@ -233,7 +233,7 @@ register(
     "HV",
     "Historical Volatility 歷史波動率",
     RISK,
-    "對數報酬樣本標準差 × √年期數 × 100，現貨每年 365 日",
+    "對數報酬樣本標準差 × √年期數 × 100，虛擬貨幣 365 日，股票 252 日",
     dict(n=20),
     delta,
     unit="%",

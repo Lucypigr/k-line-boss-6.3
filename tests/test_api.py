@@ -19,14 +19,16 @@ def client(tmp_path):
 
 
 def test_contract(client):
-    assert client.get("/api/health").json() == {"status": "ok", "version": "0.7.0"}
-    assert client.get("/api/version").json() == {"version": "0.7.0"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": "0.8.0"}
+    assert client.get("/api/version").json() == {"version": "0.8.0"}
     cap = client.get("/api/capabilities").json()
     assert cap["live"] is cap["paper"] is False
     assert cap["mode"] == "RESEARCH"
-    assert [
-        x["id"] for x in cap["markets"] if not x["active"] and not x["sources"]
-    ] == ["TW", "US"]
+    assert [x["id"] for x in cap["markets"] if x["active"] and x["sources"]] == [
+        "TW",
+        "US",
+        "CRYPTO",
+    ]
     assert cap["markets"][2] == {
         "id": "CRYPTO",
         "active": True,

@@ -80,6 +80,36 @@ def snapshot(db, plan, m):
     )
     if d > time.time():
         return {"error": "保留期尚未收盤"}
+    if m.source.startswith("eq-"):
+        from packages.equity.store import freeze
+
+        try:
+            snap = freeze(db, m, a, d)
+            if m.reference:
+                snap["reference"] = freeze(
+                    db, m.model_copy(update=dict(symbol=m.reference)), a, d
+                )
+            for phase, left, right in [
+                ("train", a, b),
+                ("validation", b, c),
+                ("holdout", c, d),
+            ]:
+                if sum(left <= int(t) < right for t in snap["equity"]["days"]) < 2:
+                    raise ValueError("分段交易日不足")
+                snap[phase] = dict(
+                    version=digest(
+                        [
+                            snap["equity"]["hash"],
+                            snap.get("reference"),
+                            left,
+                            right,
+                            phase,
+                        ]
+                    )
+                )
+            return snap
+        except ValueError as e:
+            return {"error": str(e)}
     symbols = [m.symbol] + ([m.reference] if m.reference else [])
     for name, interval in reversed(STEPS.items()):
         if STEPS[m.frame] % interval:
@@ -139,7 +169,11 @@ def resolve(db, key):
 
 
 def compatible(versions):
-    return versions == VERSIONS or versions == (VERSIONS | dict(platform="0.6.0"))
+    return (
+        versions == VERSIONS
+        or versions == (VERSIONS | dict(platform="0.7.0"))
+        or versions == (VERSIONS | dict(platform="0.6.0"))
+    )
 
 
 def create(root, plan, repeat=False):

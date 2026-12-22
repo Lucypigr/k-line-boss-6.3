@@ -10,6 +10,26 @@ from .schema import RAW, Group, Term, describe
 
 
 def evaluate(data, s, benchmark=None, sink=None, shared=None, version="primary"):
+    if "eq" in data.attrs:
+        from packages.equity.store import clock, contiguous, reference_frame, translate
+
+        x = contiguous(data)
+        out, detail = evaluate(
+            x,
+            s,
+            reference_frame(data, benchmark) if benchmark is not None else None,
+            (lambda row: sink(translate(data, row))) if sink else None,
+            shared,
+            version,
+        )
+
+        def explain_stock(result, start):
+            detail(result, x.index[data.index.searchsorted(start)])
+            for order in result["orders"]:
+                if order["confirmed_at"]:
+                    order["confirmed_at"] = clock(data, order["confirmed_at"], True)
+
+        return out, explain_stock
     p = s.program
     step = STEPS[s.frame]
     length = len(data)

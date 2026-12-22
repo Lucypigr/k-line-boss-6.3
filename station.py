@@ -67,8 +67,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["start", "stop"])
     parser.add_argument("--browser", action="store_true")
+    parser.add_argument(
+        "--iex", action="store_true", help="Prompt locally for market-data credentials"
+    )
     args = parser.parse_args()
     if args.action == "stop":
         stop()
     else:
+        from packages.equity.providers import configure
+
+        configure(args.iex)
         asyncio.run(serve(args.browser))

@@ -278,7 +278,7 @@ export default function Charts({
 	useEffect(() => {
 		let valid = true;
 		Promise.all([
-			market<Overview>("overview"),
+			market<Overview>("overview?equities=true"),
 			fetch("/api/chart/registry").then((r) => r.json() as Promise<Registry>),
 		])
 			.then(([overview, meta]) => {
@@ -490,6 +490,11 @@ export default function Charts({
 				</div>
 			) : (
 				<>
+					{c.source.startsWith("eq-") && (
+						<p>
+							日線 · 依事件向前調整研究價，原始價格撮合。公司行為可能不完整。
+						</p>
+					)}
 					<div className="tools toolbar">
 						<select
 							aria-label="圖表商品"

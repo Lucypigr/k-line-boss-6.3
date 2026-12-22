@@ -17,10 +17,10 @@ class Strict(BaseModel, extra="forbid", allow_inf_nan=False):
 
 
 class Market(Strict):
-    symbol: str = Field(pattern=r"^[\p{L}0-9]{2,40}$")
+    symbol: str = Field(pattern=r"^[\p{L}0-9][\p{L}0-9.-]{0,39}$")
     source: str = Field(pattern=r"^[a-zA-Z0-9_-]{2,60}$")
     frame: Frame
-    reference: str | None = Field(None, pattern=r"^[\p{L}0-9]{2,40}$")
+    reference: str | None = Field(None, pattern=r"^[\p{L}0-9][\p{L}0-9.-]{0,39}$")
 
 
 class Cost(Strict):
@@ -77,6 +77,20 @@ class Plan(Strict):
 
     @model_validator(mode="after")
     def check(self):
+        from packages.equity.rules import VENUES
+
+        if (
+            len(
+                {
+                    VENUES.get(m.source.split("-")[1])
+                    if m.source.startswith("eq-")
+                    else "CRYPTO"
+                    for m in self.markets
+                }
+            )
+            > 1
+        ):
+            raise ValueError("請按市場獨立研究，禁止跨幣別合併")
         if (
             not date(1970, 1, 1)
             <= self.start

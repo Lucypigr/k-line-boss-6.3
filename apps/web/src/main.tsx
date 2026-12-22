@@ -31,6 +31,7 @@ import { Terrain } from "./Terrain";
 import "./style.css";
 import { MarketCenter } from "./MarketCenter";
 
+import Equity from "./Equity";
 import type { Dataset } from "./market";
 import { ChartSpline } from "lucide-react";
 const EvidenceCenter = lazy(() => import("./Evidence"));
@@ -160,7 +161,7 @@ function App() {
 							<b>{markets[id][0]}</b> <small>{id}</small>
 							<p>
 								<em />
-								{id === "CRYPTO" ? "現貨歷史資料" : "尚未接入"}
+								{id === "CRYPTO" ? "現貨歷史資料" : "股票與 ETF 日線"}
 							</p>
 						</div>
 						<ChevronRight />
@@ -424,7 +425,16 @@ function App() {
 									</span>
 								</div>
 							)}
-							{page === 1 && market === "CRYPTO" ? (
+							{page === 1 && market !== "CRYPTO" ? (
+								<Equity
+									key={market}
+									region={market}
+									chart={(d) => {
+										setFocus(d);
+										nav(9);
+									}}
+								/>
+							) : page === 1 && market === "CRYPTO" ? (
 								<MarketCenter
 									refreshKey={data}
 									chart={(d) => {

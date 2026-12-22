@@ -29,6 +29,7 @@ def implementation():
         root / "apps/api/exposure.py",
     ]
     for directory in (
+        "equity",
         "validation",
         "research",
         "backtest",

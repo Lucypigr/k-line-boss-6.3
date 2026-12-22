@@ -20,7 +20,7 @@ writer = Lock()
 
 
 class Series(BaseModel):
-    symbol: str = Field(pattern=r"^[\p{L}0-9]{2,40}$")
+    symbol: str = Field(pattern=r"^[\p{L}0-9][\p{L}0-9.-]{0,39}$")
     frame: Literal["1m", "5m", "15m", "1h", "4h", "1d"]
 
 

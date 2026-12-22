@@ -20,3 +20,6 @@
 
 ## 重現
 POST /api/backtests 提交 Spec，GET 同路徑讀歷史與進度。POST /api/backtests/{id}/cancel 或 repeat。寫入需 X-QuantLab 研究標頭。GET /api/backtests/{id}/ 下的 report.json、bars.json、ledger.csv、trades.csv、orders.csv、fills.csv 僅開放完成工作。report 包含規格、來源、版本、manifest SHA-256、基準假設、歧義與所有交易事件。重跑使用舊分區而非最新目錄，須保留 local/ 及對應程式版本。seed 預設 42，目前沒有隨機成交。圖表顯示十進位近似值，正式帳本以 CSV 為準。此版本以 float64 計價，tick 與 lot 以十進位取整，不適用於實盤清算。
+
+## M08
+上文成交假設限定虛擬貨幣。股票帳務、費用、交割與年化請用 [現股規則](MARKET_RULES.md) 及 [公司行為](CORPORATE_ACTIONS.md)。

@@ -31,9 +31,12 @@ export function tint(line: Line, index: number) {
 }
 type Props = {
 	overlay?: Overlay;
-	data: Pick<View, "step" | "snapshot" | "more" | "studies"> & {
-		bars: Omit<View["bars"][number], "available_at" | "confirmed_at">[];
-	};
+	data: { priceBasis?: string } & Pick<
+		View,
+		"step" | "snapshot" | "more" | "studies"
+	> & {
+			bars: Omit<View["bars"][number], "available_at" | "confirmed_at">[];
+		};
 	performance?: {
 		fills: { buy: boolean; time: number; price: number }[];
 		bars: {
@@ -155,7 +158,12 @@ export default function Plot({
 		function withGaps<T extends { time: UTCTimestamp }>(rows: T[]) {
 			const points: (T | { time: UTCTimestamp })[] = [];
 			rows.forEach((row, i) => {
-				if (i && row.time - rows[i - 1].time > data.step)
+				if (
+					data.priceBasis !== "forward" &&
+					data.priceBasis !== "equity" &&
+					i &&
+					row.time - rows[i - 1].time > data.step
+				)
 					points.push({ time: (rows[i - 1].time + data.step) as UTCTimestamp });
 				points.push(row);
 			});

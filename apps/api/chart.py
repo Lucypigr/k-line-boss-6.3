@@ -41,6 +41,13 @@ class ChartRequest(Series):
 def dataset(root, db, cache, symbol, frame, source, now):
     from packages.indicators.pipeline import load, resample
 
+    if source.startswith("eq-"):
+        from packages.equity.store import latest, read
+
+        meta = latest(db, source, symbol)
+        if not meta or frame != "1d" or meta["gaps"]:
+            raise HTTPException(422, "請確認日線來源與交易日缺漏")
+        return read(root, meta), meta["hash"], "1d", 0, 0
     step = STEPS[frame]
     for name, interval in reversed(STEPS.items()):
         if interval > step or step % interval:
@@ -144,17 +151,31 @@ def chart_router(root):
                         int(page.index[-1]) + step,
                         "技術圖表",
                     )
-        available = page.index.to_numpy() + step
+        from packages.equity.store import clock, contiguous, reference_frame, translate
+
+        equity = "eq" in data.attrs
+        view = data
+        segment = page
+        if equity:
+            view = contiguous(data)
+            segment = view.iloc[data.index.get_indexer(page.index)]
+            if ref is not None:
+                ref = reference_frame(data, ref)
+
+        def usable(t):
+            return clock(data, t, True) if equity else int(t)
+
+        available = segment.index.to_numpy() + step
         studies = []
         for study in req.studies:
             target = STEPS[study.frame or req.frame]
             computed, warm, hit = feature(
-                data, version, step, study.key, study.params, target, cache, ref, ref_id
+                view, version, step, study.key, study.params, target, cache, ref, ref_id
             )
             aligned = align(computed, available, target)
             values = aligned.astype(object).where(aligned.notna(), None).values.tolist()
             confirmed = [
-                int(t) if any(v is not None for v in row) else None
+                usable(t) if any(v is not None for v in row) else None
                 for t, row in zip(aligned.index, values, strict=True)
             ]
             studies.append(
@@ -175,18 +196,19 @@ def chart_router(root):
         if req.action and len(page):
             try:
                 history = analyze(
-                    data.loc[: page.index[-1]],
+                    view.loc[: segment.index[-1]],
                     step,
                     req.action.model_dump(),
                     f"{req.source}/{req.symbol}",
-                    int(page.index[0]),
+                    int(segment.index[0]),
                 )
             except ValueError as e:
                 raise HTTPException(422, str(e)) from e
         first = int(selected.index[0])
         last = int(selected.index[-1])
         return dict(
-            action=history,
+            action=[translate(data, row) for row in history] if equity else history,
+            priceBasis="forward" if equity else "raw",
             snapshot=snapshot,
             base=base,
             step=step,
@@ -194,23 +216,24 @@ def chart_router(root):
             first=first,
             last=last,
             count=len(selected),
-            missing=(last - first) // step + 1 - len(selected),
+            missing=0 if equity else (last - first) // step + 1 - len(selected),
             unfinished=unfinished,
             rejected_unfinished=rejected,
             stale=now - last > 2 * step,
             more=bool(len(page) and page.index[0] > first),
             bars=[
                 dict(
-                    time=int(t),
-                    available_at=int(t) + step,
-                    confirmed_at=int(t) + step,
+                    time=int(page.index[i]),
+                    raw=page.iloc[i].to_dict() if equity else None,
+                    available_at=usable(segment.index[i] + step),
+                    confirmed_at=usable(segment.index[i] + step),
                     open=o,
                     high=h,
                     low=low,
                     close=c,
                     volume=v,
                 )
-                for t, o, h, low, c, v in page.itertuples(name=None)
+                for i, (t, o, h, low, c, v) in enumerate(segment.itertuples(name=None))
             ],
             studies=studies,
         )

@@ -206,6 +206,10 @@ class Book:
 
 
 def simulate(data, signals, s, progress=lambda p: None, *, book_factory=Book):
+    if s.source.startswith("eq-"):
+        from packages.equity.book import run
+
+        return run(data, signals, s, progress)
     """Vector mode skips idle spans. Resting orders and barriers retain event semantics."""
     step = STEPS[s.frame]
     validate_bars(data, step)

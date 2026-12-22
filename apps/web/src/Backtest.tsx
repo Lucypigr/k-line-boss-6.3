@@ -84,6 +84,13 @@ type Fill = {
 	position: number;
 };
 export type Report = {
+	corporate?: {
+		ex: string;
+		kind: string;
+		shares: number;
+		average: number;
+		income: number;
+	}[];
 	diagnosis?: {
 		reason: string;
 		valid: number;
@@ -205,6 +212,7 @@ const Chart = memo(function Chart({
 		data: {
 			bars,
 			snapshot: r.hash,
+			priceBasis: r.spec.source.startsWith("eq-") ? "equity" : "raw",
 			more: false,
 			step: bars[1].time - bars[0].time,
 			studies: [],
@@ -288,6 +296,18 @@ export function Results({
 					{s.policy === "stop" ? "停損優先" : "最低價"}　·　期末持倉{" "}
 					{num(bars.at(-1)?.position ?? 0, 10)}
 				</small>
+				{r.corporate && (
+					<details>
+						<summary>現股原價帳本 · 公司行為 {r.corporate.length} 筆</summary>
+						<p>無完整總報酬認證。可用現金、應收款與部位請見 ledger.csv。</p>
+						{r.corporate.map((e) => (
+							<p key={e.ex + e.kind}>
+								{e.ex} · {e.kind}　{e.shares} 股 · 均價 {num(e.average)} · 股息{" "}
+								{num(e.income)}
+							</p>
+						))}
+					</details>
+				)}
 				{r.coverageWarning && (
 					<p>首尾日期未完整覆蓋，績效僅按上列實際時段統計。</p>
 				)}
@@ -504,6 +524,13 @@ const status: Record<string, string> = {
 };
 export function choose(d: Dataset) {
 	return {
+		...(d.source.startsWith("eq-")
+			? {
+					cash: /^eq-(TWSE|TPEX)/.test(d.source) ? 5000000 : 100000,
+					maker: 0,
+					taker: 0,
+				}
+			: {}),
 		symbol: d.symbol,
 		source: d.source,
 		frame: d.frame,
@@ -525,7 +552,7 @@ export default function Backtest({ manage }: { manage: () => void }) {
 	const done = current?.status === "done" ? current.id : 0;
 	const onError = useCallback((e: Error) => fail(e.message), []);
 	useEffect(() => {
-		market<Overview>("overview")
+		market<Overview>("overview?equities=true")
 			.then((o) => {
 				catalog(o.datasets);
 				const d = o.datasets.find((x) => x.frame === "1h") ?? o.datasets[0];
@@ -689,7 +716,11 @@ export default function Backtest({ manage }: { manage: () => void }) {
 									{field(
 										"frame",
 										"K 線週期",
-										Object.fromEntries(frames.map((f) => [f, f])),
+										Object.fromEntries(
+											(s.source.startsWith("eq-") ? ["1d"] : frames).map(
+												(f) => [f, f],
+											),
+										),
 									)}
 									{field("signal_frame", "訊號週期", {
 										"": "同步",
@@ -700,6 +731,13 @@ export default function Backtest({ manage }: { manage: () => void }) {
 									{field("start", "開始 UTC")}
 									{field("end", "結束 UTC")}
 								</div>
+								{s.source.startsWith("eq-") && (
+									<small>
+										現股 ·
+										原價成交，日單。自動套用整股、跳動、稅費、交割限制。Maker /
+										Taker 為額外成本。公司行為可能不完整。
+									</small>
+								)}
 								{field("engine", "回測引擎", {
 									event: "事件式 · 正式模擬",
 									vector: "向量化 · 快速初篩",
@@ -751,11 +789,12 @@ export default function Backtest({ manage }: { manage: () => void }) {
 										{field("slip", "滑價 bp")}
 										{field("spread", "價差 bp")}
 										{field("participation", "參與率 %")}
-										{field("ttl", "有效根數")}
+										{!s.source.startsWith("eq-") && field("ttl", "有效根數")}
 										{s.order === "limit" && field("offset", "掛單距離 bp")}
-										{field("minimum", "最低金額")}
-										{field("tick", "價格單位")}
-										{field("lot", "數量單位")}
+										{!s.source.startsWith("eq-") &&
+											field("minimum", "最低金額")}
+										{!s.source.startsWith("eq-") && field("tick", "價格單位")}
+										{!s.source.startsWith("eq-") && field("lot", "數量單位")}
 										{field("seed", "種子")}
 									</div>
 									<small>

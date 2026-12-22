@@ -168,7 +168,11 @@ def formula(key, data, p, seconds):
         width = window.std(ddof=0) * p["mult"]
         return center + width, center, center - width
     if key in ("HV", "VolPercentile"):
-        hv = np.log(c).diff().rolling(n).std() * math.sqrt(31536000 / seconds) * 100
+        hv = (
+            np.log(c).diff().rolling(n).std()
+            * math.sqrt(data.attrs.get("sessions", 365) * 86400 / seconds)
+            * 100
+        )
         if key == "HV":
             return hv
         return hv.rolling(p["window"]).rank(pct=True) * 100

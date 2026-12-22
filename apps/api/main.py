@@ -9,8 +9,11 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from packages.equity.providers import PROVIDERS
+
 from .backtest import backtest_router
 from .chart import chart_router
+from .equities import equity_router
 from .evidence import evidence_router, setup_evidence
 from .experiments import Manager, research_router, setup
 from .market import market_router
@@ -37,6 +40,7 @@ def create_app(root):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(market_router(root))
+    app.include_router(equity_router(root))
     app.include_router(strategy_router(root))
     app.include_router(chart_router(root))
     app.include_router(backtest_router(root))
@@ -112,8 +116,8 @@ def create_app(root):
             "markets": [
                 {
                     "id": key,
-                    "active": key == "CRYPTO",
-                    "sources": ["binance", "local"] if key == "CRYPTO" else [],
+                    "active": True,
+                    "sources": PROVIDERS[key],
                 }
                 for key in ("TW", "US", "CRYPTO")
             ],

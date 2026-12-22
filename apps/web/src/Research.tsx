@@ -205,6 +205,9 @@ function bounds(d: Dataset) {
 	const date = (n: number) =>
 		new Date(a + n * 86400000).toISOString().slice(0, 10);
 	return {
+		...(d.source.startsWith("eq-")
+			? { cash: /^eq-(TWSE|TPEX)/.test(d.source) ? 5000000 : 100000 }
+			: {}),
 		start: date(0),
 		validation: date(Math.floor(days * 0.6)),
 		holdout: date(Math.floor(days * 0.8)),
@@ -416,9 +419,20 @@ function Wizard({
 							onChange={(e) => patch({ hypothesis: e.target.value })}
 						/>
 					</label>
+					<p>
+						切換市場會重設選取與日期。股票僅日線，成本情境費率另加於市場稅費。公司行為未完整認證。
+					</p>
 					<h3>市場資料 · {p.markets.length}</h3>
 					<div className="rxLine">
 						{sets.map((d) => {
+							const area = (x: Series) =>
+								x.source.startsWith("eq-")
+									? /^eq-(TWSE|TPEX)/.test(x.source)
+										? "TW"
+										: "US"
+									: "CRYPTO";
+							const replace =
+								p.markets.length > 0 && area(p.markets[0]) !== area(d);
 							const on = p.markets.some((m) => id(m) === id(d));
 							return (
 								<button
@@ -430,14 +444,14 @@ function Wizard({
 											markets: on
 												? p.markets.filter((m) => id(m) !== id(d))
 												: [
-														...p.markets,
+														...(replace ? [] : p.markets),
 														{
 															symbol: d.symbol,
 															source: d.source,
 															frame: d.frame,
 														},
 													],
-											...(!p.markets.length ? bounds(d) : {}),
+											...(!p.markets.length || replace ? bounds(d) : {}),
 										})
 									}
 								>
@@ -1124,7 +1138,7 @@ export default function Research({ workshop }: { workshop: () => void }) {
 	useEffect(() => {
 		Promise.all([
 			api<Strategy[]>(`${root}/library`),
-			market<Overview>("overview"),
+			market<Overview>("overview?equities=true"),
 		])
 			.then(([l, o]) => {
 				library(l);

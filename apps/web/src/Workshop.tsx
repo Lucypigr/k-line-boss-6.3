@@ -242,7 +242,7 @@ export default function Workshop({
 		Promise.all([
 			call<Library>(root),
 			call<Registry>("/api/chart/registry"),
-			market<Overview>("overview"),
+			market<Overview>("overview?equities=true"),
 		])
 			.then(([l, r, o]) => {
 				if (!live) return;
@@ -714,7 +714,7 @@ export default function Workshop({
 										value={s.frame}
 										onChange={(e) => edit({ frame: e.target.value })}
 									>
-										{frames.map((k) => (
+										{(s.source.startsWith("eq-") ? ["1d"] : frames).map((k) => (
 											<option key={k}>{k}</option>
 										))}
 									</select>
