@@ -1,0 +1,57 @@
+import sqlite3
+import tempfile
+from contextlib import closing
+from pathlib import Path
+
+import duckdb
+
+
+def connect(root: Path):
+    db = sqlite3.connect(root / "jobs.sqlite")
+    db.row_factory = sqlite3.Row
+    return closing(db)
+
+
+def migrate(root):
+    for name in ("raw", "normalized", "catalog"):
+        (root / name).mkdir(parents=True, exist_ok=True)
+    with connect(root) as db, db:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version > 1:
+            raise RuntimeError("Unsupported schema")
+        if version == 0:
+            db.executescript("""
+                BEGIN;
+                CREATE TABLE jobs(id INTEGER PRIMARY KEY, created TEXT DEFAULT CURRENT_TIMESTAMP,
+                    status TEXT NOT NULL CHECK(status IN ('queued','running','done','failed')), error TEXT);
+                CREATE UNIQUE INDEX single_job ON jobs((1)) WHERE status IN ('queued','running');
+                PRAGMA user_version=1;
+                COMMIT;
+            """)
+        db.execute(
+            "UPDATE jobs SET status='failed',error='interrupted' WHERE status IN ('queued','running')"
+        )
+
+
+def check_storage(root):
+    with (
+        tempfile.TemporaryDirectory(dir=root / "normalized") as tmp,
+        duckdb.connect() as db,
+    ):
+        path = str(Path(tmp) / "probe.parquet")
+        db.sql("SELECT 1 AS probe").write_parquet(path)
+        if db.read_parquet(path).fetchall() != [(1,)]:
+            raise ValueError("Invalid probe")
+
+
+def run_check(root, job):
+    with connect(root) as db, db:
+        db.execute("UPDATE jobs SET status='running' WHERE id=?", (job,))
+    try:
+        check_storage(root)
+    except (OSError, ValueError, duckdb.Error):
+        status, error = "failed", "storage_unavailable"
+    else:
+        status, error = "done", None
+    with connect(root) as db, db:
+        db.execute("UPDATE jobs SET status=?,error=? WHERE id=?", (status, error, job))

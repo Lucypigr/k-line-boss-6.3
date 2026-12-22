@@ -1,0 +1,96 @@
+import json
+import os
+import sqlite3
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .store import connect, migrate, run_check
+
+BASE = Path(__file__).resolve().parents[2]
+VERSION = json.loads((BASE / "package.json").read_text())["version"]
+
+
+def create_app(root):
+    @asynccontextmanager
+    async def lifespan(app):
+        migrate(root)
+        yield
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
+
+    @app.middleware("http")
+    async def protect(request: Request, call_next):
+        if request.url.path.startswith("/api/") and (
+            request.headers.get("sec-fetch-site") == "cross-site"
+            or (
+                request.method != "GET"
+                and request.headers.get("x-quantlab") != "research"
+            )
+        ):
+            return JSONResponse({"detail": "access_denied"}, 403)
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+        )
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(sqlite3.Error)
+    async def unavailable(request, exc):
+        return JSONResponse({"detail": "queue_unavailable"}, 503)
+
+    @app.get("/api/health")
+    def health():
+        with connect(root) as db:
+            db.execute("SELECT id FROM jobs LIMIT 1")
+        return {"status": "ok", "version": VERSION}
+
+    @app.get("/api/version")
+    def version():
+        return {"version": VERSION}
+
+    @app.get("/api/capabilities")
+    def capabilities():
+        return {
+            "mode": "RESEARCH",
+            "paper": False,
+            "live": False,
+            "storage": ["DuckDB", "Parquet"],
+            "jobs": ["storage_check"],
+            "markets": [
+                {"id": key, "active": False, "sources": []}
+                for key in ("TW", "US", "CRYPTO")
+            ],
+        }
+
+    @app.get("/api/jobs")
+    def jobs():
+        with connect(root) as db:
+            return [
+                dict(row)
+                for row in db.execute("SELECT * FROM jobs ORDER BY id DESC LIMIT 20")
+            ]
+
+    @app.post("/api/jobs/storage-check", status_code=202)
+    def submit(tasks: BackgroundTasks):
+        try:
+            with connect(root) as db, db:
+                job = db.execute("INSERT INTO jobs(status) VALUES('queued')").lastrowid
+        except sqlite3.IntegrityError:
+            raise HTTPException(409, "busy") from None
+        tasks.add_task(run_check, root, job)
+        return {"id": job}
+
+    dist = BASE / "apps/web/dist"
+    if dist.exists():
+        app.mount("/", StaticFiles(directory=dist, html=True))
+    return app
+
+
+app = create_app(Path(os.getenv("QUANTLAB_HOME", BASE / "local")))

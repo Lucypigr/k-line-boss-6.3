@@ -1,0 +1,7 @@
+fastapi
+pydantic
+uvicorn
+duckdb
+pytest
+httpx
+ruff
