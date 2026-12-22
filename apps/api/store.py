@@ -35,6 +35,15 @@ def migrate(root):
                 ).read_text()
             )
         db.execute(
+            "CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, created TEXT DEFAULT CURRENT_TIMESTAMP,spec TEXT,snapshot TEXT,status TEXT,progress INTEGER DEFAULT 0,error TEXT)"
+        )
+        db.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS one_run ON runs((1)) WHERE status IN ('running','cancelling')"
+        )
+        db.execute(
+            "UPDATE runs SET status='interrupted' WHERE status IN ('running','cancelling')"
+        )
+        db.execute(
             "UPDATE transfers SET status='interrupted' WHERE status IN ('running','cancelling')"
         )
         db.execute(

@@ -7,7 +7,8 @@
 ### 工程進度 · 2026-12-22
 M01 v0.1.0 候選已實作。由 m00/workstation 的 9291cfe 延續至 m01/market-data。固定六種週期、日及月封存、來源分隔、UTC 聚合、品質報告與市場管理的實證見 [驗收報告](docs/VERIFICATION_M01.md)。
 
-M02 v0.2.0 候選 m02/chart-features 從 fac984e 接續。完成技術圖表、35 種後端指標與多週期確認時間。逐價成交量分布須等待逐筆資料。[實測與限制](docs/VERIFICATION_M02.md)。M03 尚未啟動。
+M02 v0.2.0 候選 m02/chart-features 從 fac984e 接續。完成技術圖表、35 種後端指標與多週期確認時間。逐價成交量分布須等待逐筆資料。[實測與限制](docs/VERIFICATION_M02.md)。
+M03 v0.3.0 從 db5d7f1 延續至 m03/backtest。事件式為準、向量化初篩、五個驗證範本及背景回測中心已整合。見 [M03 實測](docs/VERIFICATION_M03.md)。停在 M03。
 
 ## 01｜產品定位與成功標準
 

@@ -1,4 +1,4 @@
-# QuantLab M02 · v0.2.0
-2026-12-22 台灣。m01/market-data fac984e → m02/chart-features。git log -1 核對提交並對照 Actions。保留 M01 的 local/ 與 schema 2，停機備份後按 README 重跑安裝。127.0.0.1:8765 → 現貨歷史資料 → 下載 → 開啟技術圖表；已有資料直接選技術圖表。
-apps/api/chart.py 與 packages/indicators 為計算入口，apps/web/src/Charts.tsx、Plot.tsx 管視圖。docs/TESTING.md 回歸 86 項通過，真實資料另跑 python -m scripts.verify_chart，樣本與限制見 docs/VERIFICATION_M02.md。先前驗收保留在 docs/VERIFICATION_M01.md。
-iPhone 實機與 Safari 待驗。逐筆成交資料缺席，禁止以 OHLCV 代替 Volume Profile。未部署、未合併。RESEARCH，live=false。停在 M02，待使用者下一階段指示。
+# QuantLab M03 · v0.3.0
+2026-12-22 台灣。基準 m02/chart-features db5d7f1，候選 m03/backtest。git log -1 對照 GitHub Actions。停機備份 local/，依 README 重跑安裝。工作站 → 回測中心 → 事件式 → 執行回測。先由市場中心準備合法行情。
+packages/backtest 管模型與統計，apps/api/backtest.py 管背景執行、歷史與輸出。apps/web/src/Backtest.tsx 共用 Plot.tsx。保留 SQLite v2、runs 表、local/runs 及 manifest 舊分區。依 docs/TESTING.md 乾淨回歸 108 項通過。python -m scripts.verify_backtest 對照 20 組真實樣本，見 docs/VERIFICATION_M03.md、BACKTEST.md。
+單商品現貨 Long-only；無逐筆成交路徑。手機為 Chromium 觸控模擬，Safari 和實機待驗。未合併、未部署。RESEARCH，live=false，無帳戶或下單。停在 M03，不啟動 M04。

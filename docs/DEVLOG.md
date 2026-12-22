@@ -7,3 +7,6 @@
 
 # 2026-12-22（台灣）QuantLab M02 · v0.2.0
 m01/market-data fac984e → m02/chart-features。Lightweight Charts 六週期 K 線與量、指標副圖、配置及觸控操作，後端 35 項指標、收盤對齊與快取。保留 M01 schema。乾淨回歸 86 項通過。Binance 90,768 根跨 API 一致，另驗 366 日與 600 點跨週期。12 項首取 739.95 ms、快取中位 77.62 ms。重現與 CI 索引見 VERIFICATION_M02.md。手機為 Chromium 模擬。Volume Profile 缺逐筆資料維持禁用。NT$0，未部署或交易，未進入 M03。
+
+# 2026-12-22（台灣）QuantLab M03 · v0.3.0
+基準 m02/chart-features db5d7f1，候選 m03/backtest。完成 packages/backtest 雙層模擬、五個驗證策略、撮合與帳本、績效分析、背景任務、歷史重跑、回測圖表與匯出。乾淨回歸 108 項通過。BTC、ETH 2024 年 1 月共 20 組真實行情雙引擎對照一致。明細與限制見 VERIFICATION_M03.md。手機為模擬。未部署、未接實盤、未進入 M04。額外 NT$0。

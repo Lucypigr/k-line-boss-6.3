@@ -1,4 +1,4 @@
-name: M02
+name: M03
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read

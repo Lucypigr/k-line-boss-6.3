@@ -19,3 +19,8 @@ local/jobs.sqlite 使用 PRAGMA user_version，v0→1 建立 jobs(id,created UTC
 採 Lightweight Charts 5.4.0，內建多窗格與觸控，保留 TradingView 標誌及署名，條款見 THIRD_PARTY_NOTICES.md。前端按需載入，Charts.tsx 管配置，Plot.tsx 管畫布和事件。為支援動態尺寸與顏色，CSP 的 style-src 容許 inline 樣式，未開放外部腳本。
 API apps/api/chart.py 從 M01 目錄讀取已完成的版本，用 DuckDB 將 Parquet 投影為 float64，不改原始精度或 schema。packages/indicators 以 pandas / NumPy 計算。POST /api/chart/series 預設回最新 600 根，上限 2000，before 排除邊界。先用完整歷史暖機再切頁，首次請求仍受全序列長度與記憶體影響。
 每個應用實例的 FrameCache 上限 128 MiB（不含暫存計算），按資料版本、商品、基準版本、週期、參數和公式版本隔離。高週期必須由同源完整 UTC 時段構成。依每根 available_at 向下取最近結束邊界，精確匹配 confirmed_at，不跨缺口填值。收盤邊界是理論可得時間，未模擬交易所發布延遲及歷史修訂。
+
+## ADR M03 · 2026-12-22 · 保留 Python 撮合
+核對 [QuantConnect LEAN](https://github.com/QuantConnect/Lean) 官方授權 Apache-2.0、C# 核心、Python 支援及本機 Docker 流程。開源引擎可在授權下使用，行情、雲端、CLI 及經紀服務另有條款，未訂閱。參考其訂單、成交、費用與滑價拆分方式。若直接介接，需額外維護 .NET 或容器、資料轉換、時區與公司行動映射及雙份建置，仍須獨立驗證 bar 內觸價、部分成交與費用。未實測 LEAN 吞吐，沒有速度優劣結論。本階段現有 Python 測量見 VERIFICATION_M03.md，先沿用 DuckDB、M02 feature 與單一費用規則，未引入 LEAN 依賴。
+- packages/backtest/model.py 定義輸入與因果目標。engine.py 事件式逐根消費前一個已知意圖並記帳，向量式以 NumPy 差分找目標切換點、searchsorted 還原資金與持倉。掛單及保護期間仍逐根檢驗。兩者共用 Book，避免重複成本邏輯，獨立正確性另靠手算案例驗證。可注入 book_factory，報告提供 instrument、時間及數量，未啟用多商品資金共享。
+- apps/api/backtest.py 在既有 SQLite schema 2 增設 runs 表與唯一執行索引，單工作站一次一筆，忙碌回 409。FastAPI 背景工作於計算與輸出檢查點檢查取消，重啟標記 interrupted。非跨機佇列。未完成的輸出不開放，可能留在本機。apps/web/src/Backtest.tsx 共用 Plot.tsx，整段歷史載入瀏覽器，超長序列仍受記憶體與標記密度限制。

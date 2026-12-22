@@ -34,7 +34,11 @@ test("workstation and all centers", async ({ page, isMobile }, info) => {
 	]) {
 		if (isMobile) await page.getByLabel("開啟選單").tap();
 		await page.getByRole("button", { name, exact: true }).click();
-		await expect(page.getByRole("heading", { name: /尚未實作/ })).toBeVisible();
+		await expect(
+			page.getByRole("heading", {
+				name: name === "回測中心" ? /^回測中心$/ : /尚未實作/,
+			}),
+		).toBeVisible();
 		await assertWidth();
 	}
 	expect(errors).toEqual([]);

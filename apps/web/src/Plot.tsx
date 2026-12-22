@@ -3,6 +3,7 @@ import {
 	CandlestickSeries,
 	ColorType,
 	createChart,
+	createSeriesMarkers,
 	CrosshairMode,
 	HistogramSeries,
 	LineSeries,
@@ -28,7 +29,19 @@ export function tint(line: Line, index: number) {
 		: palette[(index + (palette.indexOf(line.color) + 1)) % palette.length];
 }
 type Props = {
-	data: View;
+	data: Pick<View, "step" | "snapshot" | "more" | "studies"> & {
+		bars: Omit<View["bars"][number], "available_at" | "confirmed_at">[];
+	};
+	performance?: {
+		fills: { buy: boolean; time: number; price: number }[];
+		bars: {
+			equity: number;
+			hold: number;
+			benchmark: number;
+			drawdown: number;
+		}[];
+		cash: boolean;
+	};
 	lines: Line[];
 	meta: Meta[];
 	zone: string;
@@ -38,6 +51,7 @@ type Props = {
 };
 export default function Plot({
 	data,
+	performance,
 	lines,
 	meta,
 	zone,
@@ -152,6 +166,43 @@ export default function Plot({
 				color: b.close >= b.open ? "#269e85" : "#c64f65",
 			})),
 		);
+		if (performance) {
+			createSeriesMarkers(
+				candle,
+				performance.fills.map((f) => ({
+					time: f.time as UTCTimestamp,
+					position: f.buy ? "belowBar" : "aboveBar",
+					color: f.buy ? "#44f7bc" : "#ff788c",
+					shape: f.buy ? "arrowUp" : "arrowDown",
+					text: f.buy ? "B" : "S",
+				})),
+			);
+			for (const key of ["equity", "hold", "benchmark", "drawdown"] as const) {
+				if (key === "benchmark" && !performance.cash) continue;
+				const draw = key === "drawdown";
+				const line = chart.addSeries(
+					LineSeries,
+					{
+						color: {
+							equity: "#59e7c2",
+							hold: "#fbb958",
+							benchmark: "#aaaaff",
+							drawdown: "#ff7088",
+						}[key],
+						priceLineVisible: false,
+						lastValueVisible: false,
+						lineWidth: key === "hold" ? 1 : 2,
+					},
+					draw ? 3 : 2,
+				);
+				line.setData(
+					performance.bars.map((b, i) => ({
+						time: times[i],
+						value: b[key] * (draw ? 100 : 1),
+					})),
+				);
+			}
+		}
 		let pane = 2;
 		lines.forEach((line, i) => {
 			if (line.hidden) return;
@@ -219,6 +270,7 @@ export default function Plot({
 				from: Math.max(0, bars.length - (el.clientWidth < 500 ? 50 : 118)),
 				to: bars.length + 4,
 			});
+		if (performance) scale.fitContent();
 		chart.subscribeCrosshairMove((p) =>
 			hover(byTime.get(Number(p.time)) ?? -1),
 		);
@@ -241,13 +293,15 @@ export default function Plot({
 			control.current = null;
 			chart.remove();
 		};
-	}, [data, lines, meta, zone, hover, control]);
+	}, [data, lines, meta, zone, hover, control, performance]);
 	return (
 		<div
 			ref={host}
 			className="plot"
 			data-testid="plot"
-			style={{ height: `calc(clamp(320px, 44vh, 530px) + ${panes * 110}px)` }}
+			style={{
+				height: `calc(clamp(320px, 44vh, 530px) + ${performance ? 160 : panes * 110}px)`,
+			}}
 		/>
 	);
 }
