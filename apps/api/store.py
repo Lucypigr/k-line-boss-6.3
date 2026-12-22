@@ -35,6 +35,13 @@ def migrate(root):
                 ).read_text()
             )
         db.execute(
+            "CREATE TABLE IF NOT EXISTS library(id INTEGER PRIMARY KEY,star INTEGER NOT NULL DEFAULT 0,archived INTEGER NOT NULL DEFAULT 0)"
+        )
+        db.execute("CREATE TABLE IF NOT EXISTS favorites(name TEXT PRIMARY KEY)")
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS revisions(id INTEGER PRIMARY KEY,book INTEGER NOT NULL,version INTEGER NOT NULL,spec TEXT NOT NULL,info TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE(book,version))"
+        )
+        db.execute(
             "CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, created TEXT DEFAULT CURRENT_TIMESTAMP,spec TEXT,snapshot TEXT,status TEXT,progress INTEGER DEFAULT 0,error TEXT)"
         )
         db.execute(

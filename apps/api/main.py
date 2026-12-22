@@ -13,6 +13,7 @@ from .backtest import backtest_router
 from .chart import chart_router
 from .market import market_router
 from .store import connect, migrate, run_check
+from .strategies import strategy_router
 
 BASE = Path(__file__).resolve().parents[2]
 VERSION = json.loads((BASE / "package.json").read_text())["version"]
@@ -26,6 +27,7 @@ def create_app(root):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(market_router(root))
+    app.include_router(strategy_router(root))
     app.include_router(chart_router(root))
     app.include_router(backtest_router(root))
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
@@ -40,6 +42,26 @@ def create_app(root):
             )
         ):
             return JSONResponse({"detail": "access_denied"}, 403)
+        if request.method == "POST" and request.url.path in (
+            "/api/backtests",
+            "/api/strategies",
+            "/api/strategies/validate",
+        ):
+            length = request.headers.get("content-length", "")
+            if not length.isdigit() or int(length) > 65536:
+                return JSONResponse({"detail": "策略檔上限 64 KiB"}, 413)
+
+            def unique(pairs):
+                obj = dict(pairs)
+                if len(obj) != len(pairs):
+                    raise ValueError("duplicate")
+                return obj
+
+            try:
+                decoded = json.loads(await request.body(), object_pairs_hook=unique)
+                json.dumps(decoded, allow_nan=False, ensure_ascii=False).encode()
+            except (ValueError, RecursionError, OverflowError):
+                return JSONResponse({"detail": "JSON 格式、鍵名或數值無效"}, 422)
         if request.url.path == "/api/market/import":
             length = request.headers.get("content-length", "")
             if not length.isdigit() or int(length) > 11300000:

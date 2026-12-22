@@ -12,7 +12,7 @@ import Plot from "./Plot";
 import "./backtest.css";
 
 const base = "/api/backtests";
-const initial = {
+export const initial = {
 	symbol: "",
 	frame: "1h",
 	source: "",
@@ -45,8 +45,11 @@ const initial = {
 	benchmark: "Hold",
 	seed: 42,
 };
-type Config = typeof initial;
-type Job = {
+type Config = typeof initial & {
+	program?: import("./RuleEditor").Program | null;
+	revision?: number | null;
+};
+export type Job = {
 	id: number;
 	spec: Config;
 	status: string;
@@ -54,7 +57,7 @@ type Job = {
 	error: string;
 	created: string;
 };
-type Row = {
+export type Row = {
 	time: number;
 	open: number;
 	high: number;
@@ -80,12 +83,33 @@ type Fill = {
 	cash: number;
 	position: number;
 };
-type Report = {
+export type Report = {
+	diagnosis?: {
+		reason: string;
+		valid: number;
+		signals: number;
+		blocked: number;
+	};
+	description?: Record<string, string>;
+	strategyHash?: string;
+	ruleHash?: string;
+	strategyVersion?: string;
 	coverageWarning: boolean;
 	spec: Config;
 	stats: Record<string, number | null>;
 	fills: Fill[];
 	orders: {
+		trigger?: string;
+		confirmed_at?: number;
+		reference: number;
+		checks?: {
+			rule: string;
+			left: number | null;
+			right: number | null;
+			previous: (number | null)[] | null;
+			section: string;
+			met: boolean | null;
+		}[];
 		id: number;
 		time: number;
 		kind: string;
@@ -143,7 +167,7 @@ const num = (n: number | null, d = 4) =>
 	n == null ? "N/A" : n.toLocaleString("en-US", { maximumFractionDigits: d });
 const date = (t: number) => timestamp(t, "UTC");
 const noop = () => {};
-async function api<T>(path = "", body?: object): Promise<T> {
+export async function api<T>(path = "", body?: object): Promise<T> {
 	const r = await fetch(
 		base + path,
 		body
@@ -216,7 +240,7 @@ const Chart = memo(function Chart({
 		</>
 	);
 });
-function Results({
+export function Results({
 	id,
 	report: r,
 	bars,
@@ -247,7 +271,7 @@ function Results({
 					{s.symbol} · {s.frame}
 				</h2>
 				<small>
-					#{id}　{s.strategy} ·
+					#{id}　{s.program?.name ?? s.strategy} ·
 					{s.engine === "event" ? "事件式 · 正式模擬" : "向量化 · 初篩"} ·
 					{bars.length.toLocaleString()} 根
 				</small>
@@ -272,6 +296,62 @@ function Results({
 				{!r.fills.length && <p>本次沒有成交，請檢查暖機、訊號與訂單。</p>}
 			</div>
 			<div className="btCard">
+				{r.diagnosis && (
+					<>
+						<h2>訊號診斷</h2>
+						<p>
+							{r.diagnosis.reason} · 有效 {r.diagnosis.valid} 根 · 進場訊號{" "}
+							{r.diagnosis.signals} 根 · 拒單 {r.diagnosis.blocked} 筆
+						</p>
+						<details>
+							<summary>觸發紀錄與指標數值（{r.orders.length} 筆訂單）</summary>
+							{Object.entries(r.description ?? {}).map(([k, v]) => (
+								<p key={k}>
+									{k} · {v}
+								</p>
+							))}
+							<div className="btScroll">
+								{r.orders.slice(0, limit).map((o) => (
+									<details key={o.id}>
+										<summary>
+											#{o.id} {date(o.time)} {o.trigger} · {o.status} {o.reason}
+										</summary>
+										<p>
+											參考價 {num(o.reference, 8)}　
+											{o.confirmed_at
+												? `訊號確認 ${date(o.confirmed_at)}`
+												: "保護或時間條件"}
+										</p>
+										{o.checks?.map((x, i) => (
+											<p key={x.rule + String(i)}>
+												{x.section} · {x.rule}　
+												{x.met == null ? "N/A" : x.met ? "成立" : "未成立"}　
+												{num(x.left, 8)} / {num(x.right, 8)}　前值{" "}
+												{x.previous?.map((v) => num(v, 8)).join(" / ")}
+											</p>
+										))}
+									</details>
+								))}
+							</div>
+							{limit < r.orders.length && (
+								<button type="button" onClick={() => more(limit + 80)}>
+									更多訊號
+								</button>
+							)}
+							<pre>
+								{JSON.stringify(
+									{
+										strategyVersion: r.strategyVersion,
+										strategyHash: r.strategyHash,
+										ruleHash: r.ruleHash,
+									},
+									null,
+									2,
+								)}
+							</pre>
+						</details>
+					</>
+				)}
 				<h2>績效與費用</h2>
 				<small>
 					基準報酬　買入持有{" "}
@@ -420,7 +500,7 @@ const status: Record<string, string> = {
 	failed: "失敗",
 	interrupted: "已中斷",
 };
-function choose(d: Dataset) {
+export function choose(d: Dataset) {
 	return {
 		symbol: d.symbol,
 		source: d.source,
@@ -499,7 +579,7 @@ export default function Backtest({ manage }: { manage: () => void }) {
 		}
 	}
 	const field = (
-		key: keyof Config,
+		key: keyof typeof initial,
 		name: string,
 		options?: Record<string, string>,
 	) => (
@@ -709,11 +789,15 @@ export default function Backtest({ manage }: { manage: () => void }) {
 									onClick={() => {
 										fail("");
 										select(j.id);
-										set({ ...j.spec, signal_frame: j.spec.signal_frame ?? "" });
+										if (!j.spec.program)
+											set({
+												...j.spec,
+												signal_frame: j.spec.signal_frame ?? "",
+											});
 									}}
 								>
-									#{j.id} {j.spec.symbol} {j.spec.frame} · {j.spec.strategy} ·
-									{status[j.status]}
+									#{j.id} {j.spec.symbol} {j.spec.frame} ·{" "}
+									{j.spec.program?.name ?? j.spec.strategy} ·{status[j.status]}
 								</button>
 							))}
 						</div>

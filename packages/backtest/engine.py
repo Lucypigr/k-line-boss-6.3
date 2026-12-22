@@ -34,6 +34,8 @@ class Book:
         self.trades = []
         self.pending = None
         self.ambiguities = []
+        self.last_exit = None
+        self.entries = {}
 
     def cancel(self, why):
         if self.pending:
@@ -55,7 +57,11 @@ class Book:
             if buy and basis > 0
             else self.lots
         )
-        if buy and kind == "market" and s.strategy == "Hold":
+        if (
+            buy
+            and kind == "market"
+            and (s.strategy == "Hold" or (s.program and s.program.quoteBudget))
+        ):
             # Fixed quote budget decided at close, converted at the first executable ask.
             basis = price(opening * (1 + (s.spread / 2 + s.slip) / 10000), s.tick, True)
             lots = units(
@@ -75,6 +81,13 @@ class Book:
             reason="",
         )
         self.orders.append(self.pending)
+        if buy and s.program:
+            if self.last_exit is not None and i - self.last_exit <= s.program.cooldown:
+                self.reject("cooldown")
+                return
+            if s.program.perDay and self.entries.get(t // 86400, 0) >= s.program.perDay:
+                self.reject("frequency")
+                return
         if lots <= 0 or basis <= 0 or basis * lots * s.lot < s.minimum:
             self.reject("minimum")
 
@@ -114,6 +127,8 @@ class Book:
         if buy:
             if not self.lots:
                 self.entry = t
+                self.entry_index = i
+                self.entries[t // 86400] = self.entries.get(t // 86400, 0) + 1
                 self.start_cash = self.cash
                 self.round_cost = 0
             self.average = (self.lots * self.average + q * px) / (self.lots + q)
@@ -121,6 +136,7 @@ class Book:
         self.cash = max(0.0, self.cash - sign * cost - fee)
         self.lots += sign * q
         if self.lots == 0:
+            self.last_exit = i
             self.trades.append(
                 dict(
                     entry=self.entry,
@@ -157,7 +173,9 @@ class Book:
 
     def protect(self, i, t, op, hi, lo, capacity, intrabar):
         s = self.s
-        if not self.lots or (self.pending and self.pending["kind"] in ("stop", "take")):
+        if not self.lots or (
+            self.pending and self.pending["kind"] in ("stop", "take", "timeout")
+        ):
             return
         stop = max(
             s.tick,
@@ -211,7 +229,13 @@ def simulate(data, signals, s, progress=lambda p: None, *, book_factory=Book):
     cursor = 0
     last = -1
     while i < n:
-        if sparse and not book.pending and not (book.lots and (s.stop or s.take)):
+        if (
+            sparse
+            and not book.pending
+            and not (
+                book.lots and (s.stop or s.take or (s.program and s.program.maxHold))
+            )
+        ):
             while events[cursor] < i:
                 cursor += 1
             i = events[cursor]
@@ -228,7 +252,19 @@ def simulate(data, signals, s, progress=lambda p: None, *, book_factory=Book):
             current = signals[i - 1]
             action = 0 if current < 0 else current - previous
             previous += action
-        if action and not (book.pending and book.pending["kind"] in ("stop", "take")):
+        if (
+            s.program
+            and s.program.maxHold
+            and book.lots
+            and i - book.entry_index >= s.program.maxHold
+            and not (
+                book.pending and book.pending["kind"] in ("stop", "take", "timeout")
+            )
+        ):
+            book.place(i, t, False, "timeout", float(close[i - 1]))
+        if action and not (
+            book.pending and book.pending["kind"] in ("stop", "take", "timeout")
+        ):
             book.cancel("signal")
             if (action > 0) == (book.lots == 0):
                 book.place(
@@ -260,7 +296,7 @@ def simulate(data, signals, s, progress=lambda p: None, *, book_factory=Book):
             else:
                 book.protect(i, t, opening, opening, opening, capacity, False)
             if not book.lots or (
-                book.pending and book.pending["kind"] in ("stop", "take")
+                book.pending and book.pending["kind"] in ("stop", "take", "timeout")
             ):
                 i += 1
                 continue
@@ -278,7 +314,7 @@ def simulate(data, signals, s, progress=lambda p: None, *, book_factory=Book):
         if (
             book.pending
             and i - book.pending["bar"] + 1 >= s.ttl
-            and book.pending["kind"] not in ("stop", "take")
+            and book.pending["kind"] not in ("stop", "take", "timeout")
         ):
             book.cancel("expired")
         i += 1

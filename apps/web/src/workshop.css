@@ -1,0 +1,362 @@
+.ws {
+	font-size: 14px;
+	--border: #293747;
+	--card: #111a24;
+	min-width: 0;
+	font-variant-numeric: tabular-nums;
+}
+.ws .whead {
+	margin-bottom: 17px;
+	gap: 16px;
+}
+.whead h1 {
+	font-size: 24px;
+}
+.ws small {
+	color: #9aacc1;
+	line-height: 1.65;
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+.workspace {
+	display: grid;
+	grid-template-columns: minmax(218px, 26%) minmax(0, 1fr);
+	gap: 18px;
+	align-items: start;
+}
+.wmain,
+.wcard,
+.shelfList,
+.predicate,
+.ruleTerm,
+.group,
+.wreports {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	min-width: 0;
+}
+.wcard {
+	background: var(--card);
+	border: 1px solid var(--border);
+	padding: 16px;
+	border-radius: 14px;
+}
+.wcard h2 {
+	font-size: 16px;
+}
+.ws .wrow {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.ws button,
+.ws .up {
+	font-size: 13px;
+	padding: 9px 12px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+}
+.ws .up {
+	border: 1px solid #303d4c;
+	border-radius: 8px;
+	background: #18222e;
+	cursor: pointer;
+}
+.ws .up input {
+	display: none;
+}
+.ws .files button,
+.ws .files .up {
+	font-size: 12px;
+	padding: 6px 10px;
+	color: #acc0d5;
+}
+.wrow > .modes,
+.wrow > h2,
+.whead > small,
+.wrow > .shelfToggle {
+	margin-right: auto;
+}
+.ws .shelfToggle {
+	background: none;
+	border: none;
+	font-size: 16px;
+	padding-left: 0;
+	font-weight: bold;
+}
+.shelfToggle svg,
+.shelfItems button[aria-pressed="true"] {
+	color: var(--mint);
+}
+.ws .shelf {
+	position: sticky;
+	top: 12px;
+	padding: 13px;
+}
+.shelfItems {
+	max-height: calc(100dvh - 345px);
+	min-height: 220px;
+	overflow: auto;
+	scrollbar-width: thin;
+}
+.ws .preset {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 36px;
+	align-items: center;
+	border-top: 1px solid #23313e;
+	padding: 5px 0;
+}
+.ws .condition button {
+	margin-top: 4px;
+}
+.ws .preset button {
+	background: transparent;
+	border-color: transparent;
+	overflow-wrap: anywhere;
+}
+.ws .preset button:first-child {
+	display: grid;
+	gap: 2px;
+	justify-content: start;
+	text-align: left;
+	font-size: 14px;
+	padding: 8px;
+}
+.ws .preset button:first-child:hover {
+	background: #1c2a38;
+}
+.ws .preset button:first-child[aria-pressed="true"] {
+	background: #14322f;
+	border-color: #256155;
+}
+.ws .preset button:last-child[aria-pressed="true"] {
+	color: #ffbf60;
+}
+.ws .preset small {
+	font-size: 11px;
+}
+.ws .wf {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+	align-items: end;
+	gap: 10px;
+}
+.ws .names {
+	grid-template-columns: 2fr 1fr;
+}
+.ws .wcard label {
+	display: grid;
+	gap: 6px;
+	font-size: 12px;
+	color: #a9bacd;
+	min-width: 0;
+}
+.ws .wcard label.up,
+.ws .wcard label:has(input[type="checkbox"]) {
+	display: flex;
+	align-items: center;
+}
+.ws .wcard select,
+.ws .wcard input:not([type="checkbox"]),
+.ws .wbar select {
+	width: 100%;
+	border: 1px solid #304253;
+	border-radius: 7px;
+	min-width: 0;
+	background: #182430;
+	color: #f0f6ff;
+	padding: 7px 8px;
+	font-size: 14px;
+	height: 38px;
+}
+.ws .wcard summary {
+	cursor: pointer;
+	color: #d5e1f1;
+	line-height: 1.65;
+	overflow-wrap: anywhere;
+}
+.ws .wcard details[open] > summary {
+	margin-bottom: 14px;
+}
+.ws .condition {
+	border-left: 3px solid var(--accent);
+	--accent: #51d9b9;
+	padding: 13px 16px;
+}
+.ws .exit {
+	--accent: #ff8199;
+}
+.ws .filters {
+	--accent: #a894fc;
+}
+.ws .condition b {
+	display: inline-block;
+	color: var(--accent);
+	font-size: 14px;
+	margin-right: 20px;
+}
+.ws .condition summary::marker {
+	color: var(--accent);
+}
+.ws .ruleTerm,
+.ws .group {
+	background: #0d151e;
+	border: 1px solid var(--border);
+	border-radius: 9px;
+	padding: 10px;
+}
+.ws .ruleTerm b {
+	align-self: center;
+}
+.ws .group .group {
+	padding: 7px 0 7px 9px;
+	border-width: 0 0 0 2px;
+	border-radius: 0;
+}
+.ws .group select {
+	width: auto;
+}
+.ws .wbar {
+	display: flex;
+	justify-content: space-between;
+	position: sticky;
+	bottom: 8px;
+	background: #111c28;
+	border-radius: 12px;
+	border: 1px solid #344858;
+	padding: 10px;
+	box-shadow: 0 5px 18px #070b1190;
+	z-index: 3;
+}
+.ws .wbar select {
+	width: auto;
+}
+.ws .wcard select:focus,
+.ws .wcard input:focus {
+	outline: 1px solid var(--mint);
+}
+.ws .launch {
+	background: #59e7c2;
+	color: #09261f;
+	font-size: 15px;
+	font-weight: bold;
+	padding: 10px 26px;
+}
+.ws .launch:hover {
+	background: #89f2d7;
+}
+.ws .wtoast {
+	position: fixed;
+	bottom: 85px;
+	right: 4%;
+	background: #143b33;
+	border-color: #399c85;
+	max-width: 90vw;
+	z-index: 10;
+	overflow-wrap: anywhere;
+}
+.ws .wtoast.error {
+	background: #522634;
+	border-color: #ba6076;
+}
+.ws .compare svg {
+	width: 100%;
+	height: 110px;
+	background: repeating-linear-gradient(
+		0deg,
+		#0d151e,
+		#0d151e 26px,
+		#24313e 27px
+	);
+}
+.ws .wreports {
+	scroll-margin-top: 14px;
+}
+.ws .btScroll p {
+	display: block;
+	overflow-wrap: anywhere;
+}
+@media (max-width: 1120px) {
+	.workspace {
+		grid-template-columns: 212px minmax(0, 1fr);
+		gap: 12px;
+	}
+	.ws .shelf {
+		padding: 9px;
+	}
+	.ws .whead {
+		gap: 8px;
+	}
+}
+@media (max-width: 920px) {
+	.workspace {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.ws .shelf {
+		position: static;
+	}
+	.ws .shelf:not(.expanded) .shelfList {
+		display: none;
+	}
+	.ws .shelfToggle:after {
+		content: "▾";
+	}
+	.ws .expanded .shelfToggle:after {
+		content: "▴";
+	}
+}
+@media (max-width: 600px) {
+	.ws .wcard {
+		padding: 11px;
+		gap: 10px;
+	}
+	.ws .wcard select,
+	.ws .wcard input:not([type="checkbox"]) {
+		font-size: 16px;
+		height: 42px;
+	}
+	.ws .wcard input[type="date"]:not([type="checkbox"]) {
+		font-size: 13px;
+	}
+	.ws .names {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 0.65fr);
+	}
+	.ws .whead small {
+		display: none;
+	}
+	.ws .whead h1 {
+		margin-right: auto;
+	}
+	.ws .wrow > .modes {
+		width: 100%;
+	}
+	.ws .wrow > .modes button {
+		flex: 1;
+	}
+	.ws .wbar {
+		bottom: max(5px, env(safe-area-inset-bottom));
+	}
+	.ws .launch {
+		padding: 10px 16px;
+	}
+	.ws .condition summary {
+		font-size: 13px;
+	}
+	.ws .condition b {
+		margin-right: 10px;
+	}
+	.ws .group {
+		padding: 6px;
+	}
+	.ws .group .group {
+		padding-left: 4px;
+	}
+	.ws .wbar select {
+		font-size: 14px;
+		max-width: 52%;
+	}
+}

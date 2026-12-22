@@ -24,3 +24,7 @@ API apps/api/chart.py 從 M01 目錄讀取已完成的版本，用 DuckDB 將 Pa
 核對 [QuantConnect LEAN](https://github.com/QuantConnect/Lean) 官方授權 Apache-2.0、C# 核心、Python 支援及本機 Docker 流程。開源引擎可在授權下使用，行情、雲端、CLI 及經紀服務另有條款，未訂閱。參考其訂單、成交、費用與滑價拆分方式。若直接介接，需額外維護 .NET 或容器、資料轉換、時區與公司行動映射及雙份建置，仍須獨立驗證 bar 內觸價、部分成交與費用。未實測 LEAN 吞吐，沒有速度優劣結論。本階段現有 Python 測量見 VERIFICATION_M03.md，先沿用 DuckDB、M02 feature 與單一費用規則，未引入 LEAN 依賴。
 - packages/backtest/model.py 定義輸入與因果目標。engine.py 事件式逐根消費前一個已知意圖並記帳，向量式以 NumPy 差分找目標切換點、searchsorted 還原資金與持倉。掛單及保護期間仍逐根檢驗。兩者共用 Book，避免重複成本邏輯，獨立正確性另靠手算案例驗證。可注入 book_factory，報告提供 instrument、時間及數量，未啟用多商品資金共享。
 - apps/api/backtest.py 在既有 SQLite schema 2 增設 runs 表與唯一執行索引，單工作站一次一筆，忙碌回 409。FastAPI 背景工作於計算與輸出檢查點檢查取消，重啟標記 interrupted。非跨機佇列。未完成的輸出不開放，可能留在本機。apps/web/src/Backtest.tsx 共用 Plot.tsx，整段歷史載入瀏覽器，超長序列仍受記憶體與標記密度限制。
+
+## ADR M04 · 2026-12-22 · 單一規則解譯器
+React 以可收合卡片編輯結構資料，權威驗證使用 Python Pydantic 判別聯集。packages/strategy 從 M02 特徵計算三值訊號，M03 Book 統一處理風控與成交。此做法可逐單重建數值並重用原規則，但雙引擎比對無法獨立證明共用公式正確，保留手算測試與 M03 凍結紀錄。
+SQLite schema 2 增加 library、revisions、favorites。交易鎖避免同一父版本競寫。以封存維持可追溯性。工坊比較依序送入既有單任務佇列，重用首筆 manifest。每筆可獨立重跑，比較清單本身為暫存。無新依賴或外部執行器。

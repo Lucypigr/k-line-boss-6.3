@@ -33,6 +33,7 @@ import { MarketCenter } from "./MarketCenter";
 
 import type { Dataset } from "./market";
 import { ChartSpline } from "lucide-react";
+const Workshop = lazy(() => import("./Workshop"));
 const Backtest = lazy(() => import("./Backtest"));
 const Charts = lazy(() => import("./Charts"));
 const pages = [
@@ -288,7 +289,7 @@ function App() {
 					</span>
 				</header>
 				<article className={page === 9 ? "chartPage" : undefined}>
-					{page !== 9 && page !== 3 && (
+					{page !== 9 && page !== 3 && page !== 2 && (
 						<div className="row">
 							<h1>{pages[page]}</h1>
 							<button type="button" disabled={busy} onClick={() => refresh()}>
@@ -308,6 +309,16 @@ function App() {
 						<div className="empty" role="status">
 							正在讀取工作站狀態…
 						</div>
+					) : page === 2 ? (
+						<Suspense fallback={<p>載入工坊…</p>}>
+							<Workshop
+								manage={() => {
+									select("CRYPTO");
+									nav(1);
+								}}
+								history={() => nav(3)}
+							/>
+						</Suspense>
 					) : page === 3 ? (
 						<Suspense fallback={<p>載入回測…</p>}>
 							<Backtest

@@ -6,18 +6,22 @@ from pydantic import BaseModel, Field, model_validator
 
 from packages.data.quality import STEPS
 from packages.indicators.pipeline import FrameCache, align, feature
+from packages.strategy.schema import Program
 
 Frame = Literal["1m", "5m", "15m", "1h", "4h", "1d"]
 
 
-class Spec(BaseModel, extra="forbid", allow_inf_nan=False):
+class Spec(BaseModel, validate_default=True, extra="forbid", allow_inf_nan=False):
     symbol: str = Field(pattern=r"^[\p{L}0-9]{2,40}$")
     source: str = Field(pattern=r"^[a-zA-Z0-9_-]{2,60}$")
     frame: Frame
     start: date
     end: date
     signal_frame: Frame | None = None
-    strategy: Literal["Hold", "SMA", "EMA", "RSI", "Donchian"] = "SMA"
+    strategy: Literal["Hold", "SMA", "EMA", "RSI", "Donchian", "Rules"] = "SMA"
+    program: Program | None = None
+    reference: str | None = Field(None, pattern=r"^[\p{L}0-9]{2,40}$")
+    revision: int | None = Field(None, gt=0, le=2**63 - 1, strict=True)
     engine: Literal["event", "vector"] = "event"
     fast: int = Field(10, ge=2, le=2000)
     slow: int = Field(30, ge=2, le=2000)
@@ -52,6 +56,12 @@ class Spec(BaseModel, extra="forbid", allow_inf_nan=False):
             or self.lower >= self.upper
         ):
             raise ValueError("檢查日期、指標週期、快慢線與門檻")
+        if (self.strategy == "Rules") != (self.program is not None):
+            raise ValueError("規則與策略類型不符")
+        if self.program:
+            if self.signal_frame:
+                raise ValueError("自訂策略須在條件內選擇確認週期")
+            self.program.check_market(self.frame, self.reference, self.symbol)
         return self
 
 

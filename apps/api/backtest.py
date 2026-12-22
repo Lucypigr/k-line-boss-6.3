@@ -17,6 +17,8 @@ from packages.data.catalog import current
 from packages.data.quality import STEPS
 from packages.indicators.pipeline import load, resample
 from packages.indicators.registry import VERSION
+from packages.strategy.evaluate import evaluate
+from packages.strategy.schema import identity
 
 from .store import connect
 from .transfers import midnight
@@ -56,14 +58,35 @@ def compute(root, s, snap, progress):
     mask = data.index >= midnight(s.start)
     if not mask.any():
         raise ValueError("沒有已收盤行情")
-    decisions = targets(data, s)[mask]
+    if s.program:
+        ref = None
+        if "reference" in snap:
+            r = snap["reference"]
+            interval = STEPS[r["base"]]
+            ref = resample(load(root, r["parts"], interval), interval, step)
+            ref = ref.loc[ref.index + step <= r["cutoff"]]
+        signals, explain = evaluate(data, s, ref)
+        decisions = signals[mask]
+    else:
+        decisions = targets(data, s)[mask]
     data = data.loc[mask]
     progress(20)
     result = simulate(data, decisions, s, lambda p: progress(20 + int(53 * p)))
+    if s.program:
+        explain(result, data.index[0])
+        result.update(identity(s))
     ledger = result.pop("ledger")
     baseline = s.model_copy(
         update=dict(
-            strategy="Hold", stop=0, take=0, order="market", size=100, engine="vector"
+            strategy="Hold",
+            program=None,
+            revision=None,
+            reference=None,
+            stop=0,
+            take=0,
+            order="market",
+            size=100,
+            engine="vector",
         )
     )
     base = simulate(
@@ -91,7 +114,9 @@ def compute(root, s, snap, progress):
         spec=s.model_dump(mode="json"),
         manifest=snap,
         engineVersion="0.3.0",
-        strategyVersion="1.0",
+        strategyVersion=str(s.revision or result["strategyHash"])
+        if s.program
+        else "1.0",
         formulaVersion=VERSION,
         hash=hashlib.sha256(json.dumps(snap, sort_keys=True).encode()).hexdigest(),
         first=int(data.index[0]),
@@ -176,10 +201,34 @@ def backtest_router(root):
         return {"id": job}
 
     @router.post("", status_code=202)
-    def submit(s: Spec, tasks: BackgroundTasks):
+    def submit(s: Spec, tasks: BackgroundTasks, match: int | None = None):
         with connect(root) as db, db:
             db.execute("BEGIN")
-            snap = snapshot(db, s)
+            if s.revision:
+                row = db.execute(
+                    "SELECT spec FROM revisions WHERE id=?", (s.revision,)
+                ).fetchone()
+                if not row or Spec.model_validate_json(row[0]).program != s.program:
+                    raise HTTPException(409, "策略已變更，請另存版本或清除版本標記")
+            if match:
+                first = read(match)
+                exclude = {"program", "revision", "size", "take", "stop"}
+                if (
+                    not s.program
+                    or first["status"] != "done"
+                    or Spec.model_validate_json(first["spec"]).model_dump(
+                        exclude=exclude
+                    )
+                    != s.model_dump(exclude=exclude)
+                ):
+                    raise HTTPException(409, "比較須使用相同商品、期間、成本及成交設定")
+                snap = json.loads(first["snapshot"])
+            else:
+                snap = snapshot(db, s)
+                if s.program and s.reference:
+                    snap["reference"] = snapshot(
+                        db, s.model_copy(update={"symbol": s.reference})
+                    )
         return start(s, snap, tasks)
 
     @router.post("/{job}/repeat", status_code=202)

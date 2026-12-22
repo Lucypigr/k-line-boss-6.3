@@ -19,3 +19,6 @@ npm run e2e
 可選的真實資料驗收在已啟用 venv 的根目錄執行 python -m scripts.verify_spot。這會連線官方公開端點，在暫存目錄驗證商品主檔、兩日四組序列、分鐘聚合、雜湊、重複匯入、六週期及閏月。完成後清除暫存資料，不會匯入現有帳戶或本地庫。若環境不允許來源，請停止該部分，不以 fixture 替代結果。
 
 M02 的真實行情期間、重跑指令與計時範圍見 [驗收報告](VERIFICATION_M02.md)。CI 仍使用隔離合成資料，避免依賴外部行情與本機私有目錄。
+
+## M04
+依上方完整流程執行。tests/test_strategy.py 驗證規則安全、指標、暖機、風控、版本及 API。tests/workshop.spec.ts 在桌機與觸控模式驗證編輯、版本、JSON 及比較。使用既有真實行情另跑 python -m scripts.verify_backtest 和 python -m scripts.verify_workshop，範圍見 VERIFICATION_M04.md。

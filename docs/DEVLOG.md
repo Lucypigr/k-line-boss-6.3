@@ -10,3 +10,6 @@ m01/market-data fac984e → m02/chart-features。Lightweight Charts 六週期 K 
 
 # 2026-12-22（台灣）QuantLab M03 · v0.3.0
 基準 m02/chart-features db5d7f1，候選 m03/backtest。完成 packages/backtest 雙層模擬、五個驗證策略、撮合與帳本、績效分析、背景任務、歷史重跑、回測圖表與匯出。乾淨回歸 108 項通過。BTC、ETH 2024 年 1 月共 20 組真實行情雙引擎對照一致。明細與限制見 VERIFICATION_M03.md。手機為模擬。未部署、未接實盤、未進入 M04。額外 NT$0。
+
+# 2026-12-22（台灣）QuantLab M04 · v0.4.0
+m03/backtest f1da96d → m04/workshop。策略工坊支援 16 個研究範本、35 個指標、封閉 AST、收盤對齊、持倉與頻率風控、收藏、版本、JSON、訊號診斷及最多四筆同快照比較。新增 packages/strategy、apps/api/strategies.py、Workshop.tsx 與 RuleEditor.tsx，沿用回測中心。乾淨安裝 147 項通過，BTCUSDT、ETHUSDT 64 組雙引擎一致，原五種 20 組對照 M03，另重播兩筆舊報表。1m 事件式中位 379.9 ms，向量 206.1 ms。詳見 VERIFICATION_M04.md 與對應提交 Actions。手機為 Chromium 模擬，未驗實機。NT$0，未部署、未連交易帳戶。停在 M04。
