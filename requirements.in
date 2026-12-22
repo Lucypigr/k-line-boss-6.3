@@ -7,3 +7,4 @@ httpx
 ruff
 numpy>=2.2,<3
 pandas==2.3.3
+psutil==7.1.3

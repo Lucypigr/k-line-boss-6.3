@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .backtest import backtest_router
 from .chart import chart_router
+from .experiments import Manager, research_router, setup
 from .market import market_router
 from .store import connect, migrate, run_check
 from .strategies import strategy_router
@@ -23,13 +24,21 @@ def create_app(root):
     @asynccontextmanager
     async def lifespan(app):
         migrate(root)
-        yield
+        setup(root)
+        manager = Manager(root)
+        manager.thread.start()
+        try:
+            yield
+        finally:
+            manager.stop.set()
+            manager.thread.join(timeout=10)
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(market_router(root))
     app.include_router(strategy_router(root))
     app.include_router(chart_router(root))
     app.include_router(backtest_router(root))
+    app.include_router(research_router(root))
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
     @app.middleware("http")
@@ -44,6 +53,7 @@ def create_app(root):
             return JSONResponse({"detail": "access_denied"}, 403)
         if request.method == "POST" and request.url.path in (
             "/api/backtests",
+            "/api/research",
             "/api/strategies",
             "/api/strategies/validate",
         ):
@@ -94,7 +104,7 @@ def create_app(root):
             "paper": False,
             "live": False,
             "storage": ["DuckDB", "Parquet"],
-            "jobs": ["storage_check", "spot_download", "backtest"],
+            "jobs": ["storage_check", "spot_download", "backtest", "research"],
             "markets": [
                 {
                     "id": key,

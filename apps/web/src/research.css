@@ -1,0 +1,268 @@
+.rx {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+	max-width: 1460px;
+	margin: auto;
+	color: #e2ebf4;
+	font: 14px / 1.5 system-ui;
+	font-variant-numeric: tabular-nums;
+}
+.rx h1,
+.rx h2,
+.rx h3,
+.rx p {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.rx h1 {
+	font-size: 24px;
+	flex: 1;
+}
+.rx h2 {
+	font-size: 19px;
+	flex: 1;
+}
+.rx h3 {
+	font-size: 15px;
+}
+.rx svg {
+	vertical-align: middle;
+}
+.rx section,
+.rxDetail,
+.rxMessage {
+	border-radius: 14px;
+	border: 1px solid #27394a;
+	background: #101923;
+	padding: 18px;
+	min-width: 0;
+}
+.rxCard,
+.rxDetail {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+}
+.rxLine,
+.rxAxis {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 9px;
+	min-width: 0;
+}
+.rxLine > input,
+.rxLine > select {
+	flex: 1;
+}
+.rxAxis {
+	align-items: flex-end;
+	border-bottom: 1px solid #233040;
+	padding-bottom: 14px;
+}
+.rxAxis label {
+	flex: 1 1 140px;
+}
+.rx small,
+.rx label {
+	color: #a0b3c6;
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+.rx label {
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+}
+.rx input,
+.rx select,
+.rx button,
+.rx a {
+	color: #e2ebf4;
+	min-width: 0;
+	max-width: 100%;
+	padding: 8px 12px;
+	border: 1px solid #324457;
+	border-radius: 8px;
+	background: #182431;
+	min-height: 38px;
+	font: 14px / 1.4 system-ui;
+}
+.rx button,
+.rx a,
+.rx summary {
+	cursor: pointer;
+}
+.rx a,
+.rxGood {
+	color: #62e5c7;
+	text-decoration: none;
+}
+.rx .rxPrimary {
+	background: #5be0c1;
+	color: #09231f;
+	font-weight: 650;
+}
+.rx button[aria-pressed="true"],
+.rx button:hover {
+	background: #133934;
+	color: #74f6d6;
+	border-color: #307d70;
+}
+.rx button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+.rxList {
+	max-height: 270px;
+	overflow: auto;
+}
+.rxGrid,
+.rxStats,
+.rxCharts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+	gap: 12px;
+}
+.rxStats > div {
+	background: #182431;
+	padding: 10px 14px;
+	border-radius: 10px;
+}
+.rxStats b {
+	font-size: 18px;
+	display: block;
+	white-space: nowrap;
+}
+.rxCharts {
+	grid-template-columns: 1.1fr 1fr;
+}
+.rxCharts section {
+	padding: 13px;
+	background: #0d151f;
+}
+.rxCharts h3 {
+	margin-bottom: 10px;
+}
+.rxCharts svg {
+	font: 11px monospace;
+	fill: #a3b4c5;
+	width: 100%;
+	height: auto;
+	max-height: 280px;
+}
+.rxWide {
+	grid-column: 1 / -1;
+}
+.rxScroll {
+	overflow: auto;
+	max-height: 390px;
+	max-width: 100%;
+}
+.rx table {
+	white-space: nowrap;
+	font: 13px / 1.5 monospace;
+	border-spacing: 0;
+	text-align: right;
+	width: 100%;
+}
+.rx th,
+.rx td {
+	padding: 6px 9px;
+	border-bottom: 1px solid #233040;
+}
+.rx th {
+	position: sticky;
+	top: 0;
+	background: #101923;
+	color: #9aadc1;
+	z-index: 1;
+}
+.rx .rxHeat td {
+	padding: 2px;
+	border: 0;
+}
+.rx .rxHeat button {
+	border: 0;
+	width: 100%;
+	font-size: 12px;
+	min-width: 52px;
+}
+.rx pre {
+	max-height: 280px;
+	overflow: auto;
+}
+.rxFoot {
+	justify-content: flex-end;
+}
+.rxFoot small {
+	margin-right: auto;
+}
+.rxMessage {
+	position: sticky;
+	top: 8px;
+	z-index: 4;
+	color: #fbc978;
+}
+.rx progress {
+	width: 100%;
+	height: 6px;
+	accent-color: #59debf;
+}
+@media (max-width: 800px) {
+	.rxCharts {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.rx section,
+	.rxDetail {
+		padding: 11px;
+	}
+	.rxGrid,
+	.rxStats {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+	}
+	.rx h1 {
+		font-size: 20px;
+	}
+	.rx input,
+	.rx select {
+		font-size: 16px;
+		min-height: 43px;
+		padding: 7px;
+	}
+	.rxStats b {
+		font-size: 15px;
+	}
+	.rxStats > div {
+		padding: 9px;
+	}
+	.rxLine > select {
+		flex-basis: 155px;
+	}
+	.rx button {
+		min-height: 41px;
+	}
+	.rxAxis label {
+		flex-basis: 125px;
+	}
+	.rx label {
+		font-size: 13px;
+	}
+
+	.rx .rxHeat button {
+		min-width: 43px;
+		padding: 3px;
+		font-size: 11px;
+	}
+	.rx .rxHeat td,
+	.rx .rxHeat th {
+		padding: 1px;
+	}
+	.rxDetail th,
+	.rxDetail td {
+		padding: 6px 2px;
+		font-size: 12px;
+	}
+}

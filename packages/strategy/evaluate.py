@@ -9,7 +9,7 @@ from packages.indicators.pipeline import FrameCache, align, feature, resample
 from .schema import RAW, Group, Term, describe
 
 
-def evaluate(data, s, benchmark=None, sink=None):
+def evaluate(data, s, benchmark=None, sink=None, shared=None, version="primary"):
     p = s.program
     step = STEPS[s.frame]
     length = len(data)
@@ -19,7 +19,7 @@ def evaluate(data, s, benchmark=None, sink=None):
     )
     if length * (len(p.nodes()) + len(p.terms())) > 8000000 or length * cost > 70000000:
         raise ValueError("規則運算量超過上限，請減少條件、歷史期間或視窗")
-    cache = FrameCache()
+    cache = shared if shared is not None else FrameCache()
     ix = data.index.to_numpy() + step
     traces = []
     values = {}
@@ -47,34 +47,46 @@ def evaluate(data, s, benchmark=None, sink=None):
 
             key_pa = (seconds, tuple(t.params.items()))
             if key_pa not in patterns:
-                patterns[key_pa] = analyze(
-                    resample(data, step, seconds),
-                    seconds,
-                    t.params,
-                    market=f"{s.source}/{s.symbol}",
-                    sink=sink,
-                    outputs=sorted(
-                        {
-                            operand.output
-                            for operand in p.terms()
-                            if operand.key == "PA"
-                            and (operand.frame or s.frame) == (t.frame or s.frame)
-                            and operand.params == t.params
-                        }
-                    ),
+                from packages.price_action.registry import VERSION as PA_VERSION
+
+                outputs = sorted(
+                    {
+                        operand.output
+                        for operand in p.terms()
+                        if operand.key == "PA"
+                        and (operand.frame or s.frame) == (t.frame or s.frame)
+                        and operand.params == t.params
+                    }
                 )
+
+                def compute():
+                    return analyze(
+                        resample(data, step, seconds),
+                        seconds,
+                        t.params,
+                        market=f"{s.source}/{s.symbol}",
+                        sink=sink,
+                        outputs=outputs,
+                    )
+
+                if shared is None or sink is not None:
+                    patterns[key_pa] = compute()
+                else:
+                    patterns[key_pa] = cache.get(
+                        ("PA", PA_VERSION, version, key_pa, tuple(outputs)), compute
+                    )[0]
             native = patterns[key_pa][t.output]
         else:
             native = feature(
                 data,
-                "primary",
+                version,
                 step,
                 t.key,
                 t.params,
                 seconds,
                 cache,
                 benchmark,
-                "reference",
+                version,
             )[0][t.output]
         if t.window > 1:
             rolling = native.rolling(t.window)

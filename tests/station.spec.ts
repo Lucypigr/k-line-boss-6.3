@@ -36,7 +36,7 @@ test("workstation and all centers", async ({ page, isMobile }, info) => {
 		await page.getByRole("button", { name, exact: true }).click();
 		await expect(
 			page.getByRole("heading", {
-				name: ["回測中心", "策略工坊"].includes(name)
+				name: ["回測中心", "策略工坊", "研究中心"].includes(name)
 					? new RegExp(`^${name}$`)
 					: /尚未實作/,
 			}),

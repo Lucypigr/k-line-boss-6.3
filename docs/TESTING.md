@@ -25,3 +25,6 @@ M02 的真實行情期間、重跑指令與計時範圍見 [驗收報告](VERIFI
 
 ## M05
 沿用全套測試。tests/test_action.py 與 tests/action.spec.ts 覆蓋辨識、失效、回看、封存與工坊。在停機且已有 M02 原始資料的工作站執行 python -m scripts.verify_action。--scan 只驗逐根與前綴，--bench 只驗 96 組雙引擎。不要在同一 dist 同時建置和執行 E2E。詳見 VERIFICATION_M05.md。
+
+## M06
+完整回歸另含 tests/test_research.py 與 tests/research.spec.ts。備份後停機，將 QUANTLAB_HOME 指向測試用本機資料目錄。python -m scripts.extend_research 依 M01 條款下載缺少的 BTCUSDT、ETHUSDT 現貨分區，核對六項 done。沒有進行中的工作時執行 python -m scripts.verify_research，會新增五筆實驗，核對複驗、帳本與快取。重跑會保留每一版。不可與工作站同時使用該目錄。限制見 VERIFICATION_M06.md。
