@@ -14,3 +14,8 @@ local/jobs.sqlite 使用 PRAGMA user_version，v0→1 建立 jobs(id,created UTC
 - 內部區間 [start,end)，使用者日期起迄均含當天。available_at 採完整 bar 結束邊界，屬理論最早時間，實際封存晚於收盤。來源檔寫入時間另記。未收盤、負量、非法價格、錯誤時間列不入庫。同檔相同時間採第一個有效值，統計重複與衝突。新匯入可修訂同來源同日資料，舊版本可用 bars 的 version 參數查回。官方整日資料採新版本，缺漏如實揭露。來源間不混合。
 - 覆蓋缺漏以首末有效時間計算。官方分區額外核對整日預期數，匯入 QA 另列全檔統計。只用完整連續且對齊的來源列聚合，缺一列就跳過該組。跨週期檢查在新版本記錄當時對照版本及差異數。未實作交易或指標。
 - Instrument 的穩定識別採 venue:asset_class:symbol，目前僅 Binance 現貨命名空間。未核實手動代號保留 UNVERIFIED。後續市場需依 venue 與資產類型擴充鍵和獨立日曆。財報公告與生效日、逐筆成交序號、衍生品到期與合約規格需另建事件表，不能假裝是現貨 OHLCV。詳 PLAN §04。
+
+## ADR M02 · 2026-12-22
+採 Lightweight Charts 5.4.0，內建多窗格與觸控，保留 TradingView 標誌及署名，條款見 THIRD_PARTY_NOTICES.md。前端按需載入，Charts.tsx 管配置，Plot.tsx 管畫布和事件。為支援動態尺寸與顏色，CSP 的 style-src 容許 inline 樣式，未開放外部腳本。
+API apps/api/chart.py 從 M01 目錄讀取已完成的版本，用 DuckDB 將 Parquet 投影為 float64，不改原始精度或 schema。packages/indicators 以 pandas / NumPy 計算。POST /api/chart/series 預設回最新 600 根，上限 2000，before 排除邊界。先用完整歷史暖機再切頁，首次請求仍受全序列長度與記憶體影響。
+每個應用實例的 FrameCache 上限 128 MiB（不含暫存計算），按資料版本、商品、基準版本、週期、參數和公式版本隔離。高週期必須由同源完整 UTC 時段構成。依每根 available_at 向下取最近結束邊界，精確匹配 confirmed_at，不跨缺口填值。收盤邊界是理論可得時間，未模擬交易所發布延遲及歷史修訂。

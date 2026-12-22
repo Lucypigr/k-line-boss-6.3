@@ -24,13 +24,16 @@ import {
 	ShieldCheck,
 	X,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { labels, type Market, request, snapshot } from "./api";
 import { Terrain } from "./Terrain";
 import "./style.css";
 import { MarketCenter } from "./MarketCenter";
 
+import type { Dataset } from "./market";
+import { ChartSpline } from "lucide-react";
+const Charts = lazy(() => import("./Charts"));
 const pages = [
 	"工作站總覽",
 	"市場中心",
@@ -41,6 +44,7 @@ const pages = [
 	"投資組合",
 	"交易中心",
 	"資料與設定",
+	"技術圖表",
 ];
 const icons = [
 	LayoutDashboard,
@@ -52,6 +56,7 @@ const icons = [
 	ChartPie,
 	ArrowLeftRight,
 	Database,
+	ChartSpline,
 ];
 const details = [
 	"",
@@ -84,6 +89,7 @@ function Clock() {
 	);
 }
 function App() {
+	const [focus, setFocus] = useState<Dataset>();
 	const [page, go] = useState(0),
 		[open, toggle] = useState(false),
 		[market, select] = useState<Market>("CRYPTO");
@@ -232,7 +238,8 @@ function App() {
 					</button>
 				</div>
 				<nav>
-					{pages.map((p, i) => {
+					{[0, 1, 9, 2, 3, 4, 5, 6, 7, 8].map((i) => {
+						const p = pages[i];
 						const Item = icons[i];
 						return (
 							<div key={p}>
@@ -242,7 +249,10 @@ function App() {
 								<button
 									type="button"
 									aria-current={page === i ? "page" : undefined}
-									onClick={() => nav(i)}
+									onClick={() => {
+										setFocus(undefined);
+										nav(i);
+									}}
 								>
 									<Item />
 									{p}
@@ -276,14 +286,16 @@ function App() {
 						研究模式
 					</span>
 				</header>
-				<article>
-					<div className="row">
-						<h1>{pages[page]}</h1>
-						<button type="button" disabled={busy} onClick={() => refresh()}>
-							<RefreshCw />
-							{busy ? "更新中" : "重新整理"}
-						</button>
-					</div>
+				<article className={page === 9 ? "chartPage" : undefined}>
+					{page !== 9 && (
+						<div className="row">
+							<h1>{pages[page]}</h1>
+							<button type="button" disabled={busy} onClick={() => refresh()}>
+								<RefreshCw />
+								{busy ? "更新中" : "重新整理"}
+							</button>
+						</div>
+					)}
 					{error ? (
 						<div role="alert" className="box empty bad">
 							{error}
@@ -295,6 +307,16 @@ function App() {
 						<div className="empty" role="status">
 							正在讀取工作站狀態…
 						</div>
+					) : page === 9 ? (
+						<Suspense fallback={<p>載入圖表…</p>}>
+							<Charts
+								focus={focus}
+								manage={() => {
+									select("CRYPTO");
+									nav(1);
+								}}
+							/>
+						</Suspense>
 					) : page === 0 ? (
 						<>
 							<div className="hero">
@@ -353,7 +375,13 @@ function App() {
 								</div>
 							)}
 							{page === 1 && market === "CRYPTO" ? (
-								<MarketCenter refreshKey={data} />
+								<MarketCenter
+									refreshKey={data}
+									chart={(d) => {
+										setFocus(d);
+										nav(9);
+									}}
+								/>
 							) : (
 								<div className="box empty">
 									<Icon />

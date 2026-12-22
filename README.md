@@ -1,6 +1,11 @@
-# QuantLab · M01 · v0.1.0
+# QuantLab · M02 · v0.2.0
 
 本機跨市場量化研究工作站。現階段提供 Binance 現貨歷史資料與有權檔案的品質管理。研究模式限定，台美股、策略、績效、帳戶與交易未啟用。
+
+## 技術圖表
+已有資料可從側欄「技術圖表」進入，或從市場資料目錄點「開啟技術圖表」。首次使用請先依下節下載。選商品、來源與週期，滾輪或雙指縮放，拖曳平移，游標或長按讀值。「載入更早資料」向前翻頁。時區只改顯示。
+「新增指標」搜尋名稱，設定參數、顏色及時間框架。相關與 Beta 請選同來源基準商品。按「儲存配置」保留本瀏覽器同一來源的設定。移動視窗及縮放不會儲存。每份配置最多 16 項。
+[指標公式](docs/INDICATORS.md) · [M02 驗收](docs/VERIFICATION_M02.md)
 
 ## 從市場中心開始
 1. 首次升級先停止舊工作站，備份 local/。依下方方式安裝與啟動。
@@ -34,4 +39,4 @@ npm.cmd run build
 Linux 可改用 python3.12 建立 venv，執行 source .venv/bin/activate，以上命令改用 python 與 npm。
 資料預設在 local/。使用環境變數 QUANTLAB_HOME 時，啟停請使用相同絕對路徑，放在 Git 目錄外。.env.example 僅供參考，不自動載入。
 
-[iPhone 安全連線](docs/SECURITY.md) · [測試](docs/TESTING.md) · [驗收](docs/VERIFICATION_M01.md) · [交接](HANDOFF.md) · [總企劃](PLAN.md)
+[iPhone 安全連線](docs/SECURITY.md) · [測試](docs/TESTING.md) · [驗收](docs/VERIFICATION_M02.md) · [交接](HANDOFF.md) · [總企劃](PLAN.md)

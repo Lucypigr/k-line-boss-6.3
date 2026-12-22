@@ -5,7 +5,9 @@
 本文件為主企劃及工程驗收規約，搭配《QuantLab-各階段開發Prompt-V1.0.txt》使用。首次開發建議自 M00 開始；後續每階段直接貼對應 Prompt，依實際專案基準接續。
 
 ### 工程進度 · 2026-12-22
-M01 v0.1.0 候選已實作。由 m00/workstation 的 9291cfe 延續至 m01/market-data。固定六種週期、日及月封存、來源分隔、UTC 聚合、品質報告與市場管理的實證見 [驗收報告](docs/VERIFICATION_M01.md)。其餘章節保留為產品規劃，M02 未啟動。
+M01 v0.1.0 候選已實作。由 m00/workstation 的 9291cfe 延續至 m01/market-data。固定六種週期、日及月封存、來源分隔、UTC 聚合、品質報告與市場管理的實證見 [驗收報告](docs/VERIFICATION_M01.md)。
+
+M02 v0.2.0 候選 m02/chart-features 從 fac984e 接續。完成技術圖表、35 種後端指標與多週期確認時間。逐價成交量分布須等待逐筆資料。[實測與限制](docs/VERIFICATION_M02.md)。M03 尚未啟動。
 
 ## 01｜產品定位與成功標準
 

@@ -1,0 +1,366 @@
+.chartPage {
+	max-width: 1900px;
+	padding: 22px 2.3% 35px;
+}
+.analysis {
+	font-size: 14px;
+	--surface: #101821;
+	--positive: #35d6ac;
+}
+.analysis .tools,
+.intervals,
+.ticker,
+.quotes,
+.reading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.analysis button,
+.analysis input,
+.analysis select {
+	border: 1px solid #2c3948;
+	background: #17222f;
+	border-radius: 7px;
+	color: #d8e4ed;
+	min-width: 0;
+	padding: 8px 10px;
+	font: inherit;
+	min-height: 36px;
+}
+.analysis select {
+	max-width: 100%;
+}
+.analysis button:hover,
+.analysis button[aria-pressed="true"] {
+	background: #183a37;
+	color: var(--mint);
+	border-color: #31685b;
+}
+.analysis button:disabled {
+	opacity: 0.42;
+	cursor: default;
+}
+.analysis .accent {
+	background: var(--mint);
+	font-weight: 600;
+	color: #082b23;
+}
+.analysis small {
+	font:
+		12px / 1.5 Arial,
+		sans-serif;
+	overflow-wrap: anywhere;
+}
+.analysis p {
+	font-size: 13px;
+	line-height: 1.55;
+	padding: 5px 0;
+	overflow-wrap: anywhere;
+}
+.chartTitle {
+	margin-bottom: 17px;
+}
+.chartTitle h1 {
+	font-size: 24px;
+	margin-right: auto;
+}
+.toolbar,
+.studyShelf,
+.surface,
+.dateBar,
+.library {
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 12px;
+}
+.analysis .toolbar,
+.analysis .dateBar {
+	padding: 10px 12px;
+	margin-bottom: 14px;
+}
+.analysis .pair {
+	font-size: 16px;
+	font-weight: 700;
+	letter-spacing: 0.4px;
+	color: white;
+}
+.intervals {
+	gap: 3px;
+	margin-right: auto;
+}
+.analysis .intervals button {
+	background: none;
+	border-color: transparent;
+	font: 600 13px monospace;
+	padding: 7px 11px;
+}
+.analysis label {
+	display: grid;
+	gap: 6px;
+	font-size: 13px;
+	color: #b7c6d9;
+	min-width: 0;
+}
+.analysis .dateBar {
+	align-items: end;
+}
+.chartGrid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 260px;
+	gap: 14px;
+	align-items: start;
+}
+.surface {
+	min-width: 0;
+	overflow: hidden;
+}
+.ticker {
+	padding: 15px 16px 5px;
+	justify-content: space-between;
+}
+.ticker b {
+	font-size: 25px;
+	letter-spacing: -0.4px;
+	display: inline-block;
+	margin-right: 12px;
+	font-variant-numeric: tabular-nums;
+}
+.ticker small {
+	display: inline-block;
+}
+.quotes {
+	padding: 6px 16px 14px;
+	color: #91a5b9;
+	gap: 12px;
+	font-size: 12px;
+	border-bottom: 1px solid var(--line);
+}
+.quotes span {
+	gap: 5px;
+}
+.rise b {
+	color: var(--positive);
+}
+.fall b,
+.analysis .bad {
+	color: #ff7588;
+}
+.quotes b,
+.reading b {
+	font:
+		13px Consolas,
+		monospace;
+}
+.analysis .plot {
+	position: relative;
+	width: 100%;
+	min-width: 0;
+}
+.analysis .statusline {
+	padding: 10px 14px 3px;
+	border-top: 1px solid var(--line);
+	gap: 12px;
+}
+.statusline button:last-child {
+	margin-left: auto;
+}
+.analysis .range {
+	padding: 4px 14px 11px;
+	color: #d7b77d;
+	font-size: 12px;
+}
+.studyShelf {
+	padding: 16px;
+	margin: 0;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.studyShelf h2,
+.library h2 {
+	margin-right: auto;
+	font-size: 17px;
+}
+.studyShelf > .tools {
+	padding-bottom: 12px;
+}
+.studyRow {
+	border-top: 1px solid var(--line);
+	padding: 15px 0;
+}
+.studyRow > .tools {
+	gap: 3px;
+}
+.studyRow .tools b {
+	margin-right: auto;
+	font: 600 13px monospace;
+	max-width: 115px;
+}
+.studyRow > .tools button {
+	padding: 5px;
+	background: none;
+	border: 0;
+	min-height: 30px;
+	color: var(--dim);
+}
+.studyRow > .tools button:hover {
+	color: white;
+}
+.reading {
+	justify-content: space-between;
+	margin: 5px 0 9px;
+}
+.studyRow > small {
+	color: #91a5b9;
+	font-size: 11px;
+}
+.parameters {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+	margin: 12px 0;
+}
+.parameters input {
+	width: 100%;
+}
+.studyEdit {
+	margin-top: 10px;
+	border-top: 1px dashed var(--line);
+}
+.libraryCover {
+	position: fixed;
+	inset: 0;
+	background: #03080fbd;
+	display: grid;
+	place-items: center;
+	z-index: 10;
+	padding: 14px;
+}
+.library {
+	padding: 20px;
+	width: min(480px, 100%);
+	max-height: 85dvh;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.library input[type="search"] {
+	width: 100%;
+	margin: 14px 0;
+}
+.library .option {
+	border: 0;
+	border-bottom: 1px solid var(--line);
+	border-radius: 0;
+	background: none;
+	padding: 14px 5px;
+	text-align: left;
+	justify-content: space-between;
+	width: 100%;
+}
+.library .option p {
+	color: var(--mint);
+}
+.credit,
+.credit a {
+	color: #94a8bc;
+	font-size: 11px;
+	margin-top: 12px;
+}
+.analysis .bad {
+	padding: 12px;
+	flex-wrap: wrap;
+}
+@media (max-width: 1200px) {
+	.chartGrid {
+		grid-template-columns: minmax(0, 1fr) 225px;
+	}
+	.studyShelf {
+		padding: 12px;
+	}
+}
+@media (max-width: 900px) {
+	.chartGrid {
+		display: block;
+	}
+	.studyShelf {
+		margin-top: 12px;
+	}
+	.studyRow > .tools button {
+		min-width: 40px;
+		min-height: 40px;
+	}
+	.studyRow .tools b {
+		max-width: 50%;
+	}
+}
+@media (max-width: 620px) {
+	.chartPage {
+		padding: 15px 10px 30px;
+	}
+	.analysis {
+		font-size: 13px;
+	}
+	.chartTitle h1 {
+		font-size: 20px;
+	}
+	.analysis .toolbar {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		padding: 8px;
+		gap: 6px;
+	}
+	.analysis .toolbar select:nth-child(2) {
+		grid-column: span 2;
+	}
+	.analysis .pair {
+		padding: 4px;
+		font-size: 13px;
+	}
+	.analysis .intervals {
+		grid-column: 1 / -1;
+		justify-content: space-between;
+		width: 100%;
+	}
+	.analysis button {
+		padding: 7px 8px;
+		gap: 5px;
+		justify-content: center;
+		min-height: 40px;
+	}
+	.analysis .tools {
+		gap: 5px;
+	}
+	.ticker {
+		padding: 11px 10px 4px;
+	}
+	.ticker b {
+		display: block;
+		font-size: 22px;
+	}
+	.quotes {
+		padding: 6px 10px 10px;
+		gap: 6px 10px;
+	}
+	.quotes b {
+		font-size: 12px;
+	}
+	.analysis .statusline {
+		padding: 9px;
+		gap: 7px;
+	}
+	.analysis .statusline small {
+		font-size: 11px;
+	}
+	.analysis .range {
+		padding: 3px 10px 10px;
+		font-size: 11px;
+	}
+	.analysis .dateBar label {
+		width: 47%;
+	}
+	.analysis .dateBar input {
+		max-width: 100%;
+		width: 100%;
+	}
+}

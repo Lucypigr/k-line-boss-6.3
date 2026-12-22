@@ -207,7 +207,13 @@ function Report({ item }: { item: Dataset }) {
 	);
 }
 
-export function MarketCenter({ refreshKey }: { refreshKey: object }) {
+export function MarketCenter({
+	refreshKey,
+	chart,
+}: {
+	refreshKey: object;
+	chart: (d: Dataset) => void;
+}) {
 	const [info, set] = useState<Overview>(),
 		[symbols, list] = useState<Symbols>(),
 		[symbol, choose] = useState("BTCUSDT"),
@@ -617,6 +623,11 @@ export function MarketCenter({ refreshKey }: { refreshKey: object }) {
 					</button>
 				))}
 			</section>
+			{item && (
+				<button className="primary" type="button" onClick={() => chart(item)}>
+					開啟技術圖表 · {item.symbol} {item.frame}
+				</button>
+			)}
 			{item && <Report key={item.version} item={item} />}
 		</div>
 	);

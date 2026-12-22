@@ -4,3 +4,6 @@
 
 # 2026-12-22（台灣）QuantLab M01 · v0.1.0
 基準 m00/workstation 9291cfe，候選 m01/market-data。市場中心可同步現貨商品、管理自選、下載六週期、取消續傳、增量更新、匯入有權 CSV/Parquet、查詢、匯出與核對 QA。apps/api/market.py、transfers.py、packages/data、apps/web/src/MarketCenter.tsx。SQLite v1→2 保留原工作。真實驗收主樣本 5,856 筆，另測微秒與月封存。乾淨回歸 34 項通過。完整數字、限制、來源及 CI 索引見 VERIFICATION_M01.md。額外 NT$0。未交易、未部署、未進入 M02。
+
+# 2026-12-22（台灣）QuantLab M02 · v0.2.0
+m01/market-data fac984e → m02/chart-features。Lightweight Charts 六週期 K 線與量、指標副圖、配置及觸控操作，後端 35 項指標、收盤對齊與快取。保留 M01 schema。乾淨回歸 86 項通過。Binance 90,768 根跨 API 一致，另驗 366 日與 600 點跨週期。12 項首取 739.95 ms、快取中位 77.62 ms。重現與 CI 索引見 VERIFICATION_M02.md。手機為 Chromium 模擬。Volume Profile 缺逐筆資料維持禁用。NT$0，未部署或交易，未進入 M03。
