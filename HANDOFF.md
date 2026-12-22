@@ -1,3 +1,8 @@
+# QuantLab M07 · v0.7.0
+2026-12-23（台灣），m07/validation 自 m06/research 547e8ad。預登記提交 f4af820，最後候選以 git log -1 和同 SHA 的 GitHub Actions 為準。研究中心 → 統計驗證 → 證據紀錄。apps/api/evidence.py、packages/validation、apps/web/src/Evidence.tsx。研究與舊版本保留，先停機備份 local/，依 README 安裝。
+
+M06 研究 1，BTCUSDT #413 及 ETHUSDT #22 均淘汰。2025-10-01 至 12-31 兩商品均已解鎖，禁止以新版本再稱未使用。保留資料庫、原始分區、登記及報告。使用 python -m scripts.verify_validation 1 2 只讀核對本工作站的兩筆封存。新工作站不附本機行情與實驗。詳見 docs/VALIDATION_SPEC.md、docs/VERIFICATION_M07.md。218 項回歸，實體裝置待驗。後續若做新驗證需另取未接觸的區間。無 M08、實盤或部署。
+
 # QuantLab M06 · v0.6.0
 2026-12-22 台灣。候選 m06/research 自 m05/price-action ddce508 延續。提交和 CI 以 git log -1 和同 SHA 的 GitHub Actions 為準。未合併、未部署。研究中心 → 新增研究 → 選市場、範本或版本 → 設定參數、切割與成本 → 設預算入列。試驗編號可查事件複驗與另存候選。
 

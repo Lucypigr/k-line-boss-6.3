@@ -40,3 +40,6 @@ SQLite schema 2 增加 experiments 與 trials。每筆保存假設、計畫、�
 
 ## API
 以同源 /api/research 為根，寫入沿用 X-QuantLab 標頭值 research。GET 根目錄、/library、/{id} 分別讀歷史、合法參數及明細。POST 根目錄送入 Plan（64 KiB），傳回 id。POST /{id}/pause、resume、cancel、repeat 變更狀態或另建快照重跑。GET /{id}/export/json 提供快照、策略雜湊與試驗，CSV 用 /{id}/export/csv。GET /{id}/candidate/{seq} 只回傳複驗候選 Spec，使用者另存時才呼叫工坊 API。完整有效輸入可參考 scripts/verify_research.py 的 plans()。
+
+## M07 接續
+M06 的原始分段、計分及排名保持不變。研究中心內的統計驗證讀取既有完成實驗，凍結後才可按預登記日期依序解鎖 OOS 與最終段。已開啟時段禁止再當新樣本。見 [驗證規格](VALIDATION_SPEC.md)。

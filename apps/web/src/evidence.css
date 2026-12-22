@@ -28,6 +28,7 @@
 	border-radius: 12px;
 	border: 1px solid #253644;
 }
+.evCenter svg.evCurve,
 .evGrid svg {
 	display: block;
 	width: 100%;

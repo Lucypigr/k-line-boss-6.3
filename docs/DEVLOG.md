@@ -20,3 +20,7 @@ m04/workshop b877c62 → m05/price-action。新增 packages/price_action，技�
 # 2026-12-22（台灣）QuantLab M06 · v0.6.0
 從 m05/price-action ddce508 建立 m06/research。加入研究精靈、條件式參數、Grid、Random、離散 TPE、九目標、持久佇列、資源限制、複驗、圖表與匯出。保留舊策略、資料與回測。新增 psutil 及 SQLite 兩表。修正取消與寫入競爭、手機圖表高度和測試欄位順序。
 兩市場兩年 1h、1d 及兩個月 1m 共 209,350 根。五筆研究 680 次，18 次事件複驗，重跑一致。乾淨回歸 204 項與 M05 96 組通過。限制與量測詳見 VERIFICATION_M06.md，跨平台以同 SHA CI 為準。研究候選未合併、未部署，NT$0。未驗實機，未啟動 M07。
+
+# 2026-12-23（台灣）QuantLab M07 · v0.7.0
+m07/validation 延續 547e8ad。加入預登記、統計、時間窗口、保留資料使用紀錄、證據中心及報告。f4af820 固定兩個候選和門檻。BTC、ETH 分別分析 250 個日線設定。兩案 PBO 80%、70%，DSR 88.71%、43.85%，OOS 淨報酬 −1.98%、−4.59%，均淘汰。各解鎖 OOS 及最終段一次。M06 曾做行情 QA，保留污染警示。未調整門檻。
+修正審查測試情境名稱與窄版曲線。乾淨隔離回歸 218 項，CI 以候選 SHA 為準。未驗證 iPhone、Safari 及實體 Windows。工程細節與限制見 VERIFICATION_M07.md。未部署、無帳戶與 M08，NT$0。

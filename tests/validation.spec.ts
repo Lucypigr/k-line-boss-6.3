@@ -86,6 +86,11 @@ test("pre-register, inspect evidence and unlock once", async ({
 	await expect(page.getByLabel("不重疊窗口淨值")).toBeVisible({
 		timeout: 20000,
 	});
+	expect(
+		await page
+			.getByLabel("不重疊窗口淨值")
+			.evaluate((el) => el.getBoundingClientRect().height),
+	).toBeGreaterThan(110);
 	for (const stage of ["解鎖樣本外", "解鎖最終保留"]) {
 		const button = page.getByRole("button", { name: stage, exact: true });
 		await expect(button).toBeDisabled({ timeout: 18000 });

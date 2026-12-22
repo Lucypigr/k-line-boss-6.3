@@ -28,3 +28,6 @@ M02 的真實行情期間、重跑指令與計時範圍見 [驗收報告](VERIFI
 
 ## M06
 完整回歸另含 tests/test_research.py 與 tests/research.spec.ts。備份後停機，將 QUANTLAB_HOME 指向測試用本機資料目錄。python -m scripts.extend_research 依 M01 條款下載缺少的 BTCUSDT、ETHUSDT 現貨分區，核對六項 done。沒有進行中的工作時執行 python -m scripts.verify_research，會新增五筆實驗，核對複驗、帳本與快取。重跑會保留每一版。不可與工作站同時使用該目錄。限制見 VERIFICATION_M06.md。
+
+## M07
+全套沿用原流程，另含 tests/test_validation.py、tests/validation.spec.ts。每次使用暫存資料庫與合成行情。真實資料僅可讀取既有封存，於原工作站執行 python -m scripts.verify_validation 1 2。請依實際證據 ID 調整。不要重跑保留區間。見 VERIFICATION_M07.md。

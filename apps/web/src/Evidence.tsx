@@ -261,11 +261,20 @@ function Curve({ rows, title }: { rows: number[][]; title: string }) {
 			lo = Math.min(lo, v);
 			hi = Math.max(hi, v);
 		}
+	if (hi === lo) {
+		hi += 0.01;
+		lo -= 0.01;
+	}
 	const y = (v: number) => 148 - (138 * (v - lo)) / (hi - lo || 1);
 	return (
 		<div>
 			<h3>{title}</h3>
-			<svg role="img" aria-label={title} viewBox="0 0 430 165">
+			<svg
+				className="evCurve"
+				role="img"
+				aria-label={title}
+				viewBox="0 0 430 165"
+			>
 				{[hi, (hi + lo) / 2, lo].map((v, i) => (
 					<g key={String(i) + v}>
 						<text x="1" y={y(v) + 4}>
@@ -402,7 +411,9 @@ function Report({ r, e }: { r: Result; e: Evidence }) {
 						: ["未解鎖"]),
 				])}
 			/>
-			<small>集中度按絕對損益或絕對報酬計。各段重新以相同資金空倉起算。</small>
+			<small>
+				表格可左右滑動。集中度按絕對損益或絕對報酬計。各段重新以相同資金空倉起算。
+			</small>
 			<div className="evGrid">
 				{r.oos && (
 					<Curve title="樣本外淨值" rows={r.oos.curve.map((x) => [x])} />

@@ -34,3 +34,6 @@ SQLite schema 2 增加 library、revisions、favorites。交易鎖避免同一�
 
 ## ADR M06 · 2026-12-22 · 本機實驗與隔離
 沿用 FastAPI、SQLite schema 2 和 M03 雙引擎。單協調器以 spawn 子程序分派不可變快照，SQLite 只由協調器與 API 寫入。每批提案先落盤。成本為跨程序各自建立 LRU 和啟動時間，換取主服務回應能力及中斷恢復。以 BSD 授權 psutil 做跨平台 RSS 監控與可用時的 CPU 親和性。離散 TPE 直接適配條件式規則和重播，免額外服務、外部儲存或最佳化框架。代價為離散空間上限與無連續參數模型。參見 RESEARCH_SPEC.md。
+
+## ADR M07 · 2026-12-23 · 預登記、保留資料及證據
+沿用 M06 試驗和 M03 撮合，SQLite schema 2 追加 evidence、audit、exposures。先以 BEGIN IMMEDIATE 核對版本、重疊及順序，提交不可重用的日期紀錄後才派發單機背景工作。中斷後寧可標示證據不足也不自動補讀。代價是開啟後即使任務失敗也不能讓該段恢復未用狀態。使用原有 NumPy 和 Python 標準庫，不引入遠端服務。完整假設見 VALIDATION_SPEC.md。

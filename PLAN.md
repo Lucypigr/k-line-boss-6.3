@@ -14,7 +14,9 @@ M04 v0.4.0 候選 m04/workshop 從 f1da96d 延續。完成 16 個範本、結構
 
 M05 v0.5.0 從 b877c62 延續至 m05/price-action。新增 53 個價格行為事件或狀態、25 個數值欄位、8 個策略、逐根重播與證據封存。見 [定義](docs/PRICE_ACTION_SPEC.md) 和 [驗收](docs/VERIFICATION_M05.md)。
 
-M06 v0.6.0 從 ddce508 延續至 m06/research。研究中心提供三種離散搜尋、時間切割、快照、資源管理、事件複驗與比較。見 [研究規格](docs/RESEARCH_SPEC.md) 和 [驗收](docs/VERIFICATION_M06.md)。未啟用 M07。
+M06 v0.6.0 從 ddce508 延續至 m06/research。研究中心提供三種離散搜尋、時間切割、快照、資源管理、事件複驗與比較。見 [研究規格](docs/RESEARCH_SPEC.md) 和 [驗收](docs/VERIFICATION_M06.md)。
+
+M07 v0.7.0 · 2026-12-23（台灣）從 547e8ad 延續至 m07/validation。統計驗證、預登記與一次性保留資料稽核已實作。兩案淘汰。參見 [契約](docs/VALIDATION_SPEC.md)、[驗收](docs/VERIFICATION_M07.md)。未啟動 M08。
 
 ## 01｜產品定位與成功標準
 
