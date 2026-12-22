@@ -33,6 +33,9 @@ def run(data, signals, s, progress):
         datetime.fromtimestamp(int(data.index[-1]) + 86400, UTC),
     ):
         actions.setdefault(event["ex"], []).append(event)
+    from packages.advanced.regime import risk_model
+
+    risk = risk_model(data, s)
     due = []
     ledger = []
     events = []
@@ -46,6 +49,9 @@ def run(data, signals, s, progress):
         (e for e in meta["events"] if e["kind"] == "rename"), key=lambda e: e["ex"]
     )
     for i, (t, op, h, low, c, v) in enumerate(data.itertuples(name=None)):
+        if risk:
+            s = risk(i)
+            book.s = s.model_copy(update=dict(lot=lot, minimum=0))
         d = day(t)
         opening, close = session(m, d)
         if i % 32 == 0:

@@ -69,3 +69,9 @@ schemaVersion 仍為 1。Term.key 可選 PA，output 對應 [價格行為契約]
 |Wedge|楔形突破|PA.WedgeUp > 0.0|close < SMA(n=20)|30|六個轉折點限制樣本量，越界仍可能反轉。|
 |Exhaust|趨勢衰竭反轉|((PA.WeakDown > 0.0 OR PA.BullDivergence > 0.0) AND RSI(n=14) < 45.0)|RSI(n=14) > 60.0|30|下跌減速不等於底部。|
 |SqueezePA|波動壓縮與擴張|(PA.Expansion > 0.0 AND PA.Compression max(10) 前1根 = 1.0 AND close > open)|PA.volatility < 1.0|30|擴張可能向下，方向確認有延遲。|
+
+## M09 · Regime
+
+沿用原有 Program、Term 與正規序列化。進階組合中選 Regime，輸出如 strongUp、range、expand、stable、illiquid，以 eq 1 判斷，或比較 direction、age、atrPct、percentile。參數與延遲見 [狀態契約](REGIME_SPEC.md)。可用 OR 套不同狀態的 AND 群組，stable 可暫停切換後進場。可搭配指標交叉及高週期。risk 為任一項開即全策略開，停用需所有 Regime 條件設 0。
+
+三者都要求 stable = 1、illiquid = 0 才可進場。StateTrend 要求強升且 EMA10 > EMA30，≤ 時出。StateRange 要求區間且 RSI14 ≤ 35，≥55 出。StateBreak 要求擴張且收盤高於前一根的 14 期 Donchian 上緣，收盤 ≤ SMA10 出。退出仍受既有風控。訊號確認延遲、盤整失效和向下擴張均可能造成損失。研究中心可按 Regime.left.confirm 等路徑建立軸，或分別設定各條件。9 個研究訊號只存在於進階頁，未註冊到交易引擎。

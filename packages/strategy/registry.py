@@ -264,3 +264,48 @@ action(
     pa("volatility", "lt", 1),
     "擴張可能向下，方向確認有延遲。",
 )
+
+
+def regime_term(key):
+    return term("Regime", key, params=dict(risk=1))
+
+
+def regime_filter(condition):
+    return both(
+        condition,
+        test(regime_term("stable"), "eq", 1),
+        test(regime_term("illiquid"), "eq", 0),
+    )
+
+
+add(
+    "StateTrend",
+    "趨勢市場狀態過濾",
+    "市場狀態",
+    term("EMA", params={"n": 10}),
+    term("EMA", params={"n": 30}),
+    "強趨勢可能延遲確認",
+    filters=regime_filter(test(regime_term("strongUp"), "eq", 1)),
+)
+add(
+    "StateRange",
+    "震盪市場均值回歸",
+    "市場狀態",
+    term("RSI"),
+    35,
+    "區間可能失效",
+    "le",
+    "ge",
+    other=55,
+    filters=regime_filter(test(regime_term("range"), "eq", 1)),
+)
+add(
+    "StateBreak",
+    "波動狀態突破",
+    "市場狀態",
+    close,
+    term("Donchian", "upper", params={"n": 14}, lag=1),
+    "擴張不代表延續",
+    other=term("SMA", params={"n": 10}),
+    filters=regime_filter(test(regime_term("expand"), "eq", 1)),
+)

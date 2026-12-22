@@ -48,7 +48,15 @@ def required(program):
     return max(
         [2]
         + [
-            t.lag + t.window + (WARM[t.key](**t.params) if t.key in WARM else 1)
+            t.lag
+            + t.window
+            + (
+                WARM[t.key](**t.params)
+                if t.key in WARM
+                else 52 + t.params["confirm"]
+                if t.key == "Regime"
+                else 1
+            )
             for t in program.terms()
         ]
     )

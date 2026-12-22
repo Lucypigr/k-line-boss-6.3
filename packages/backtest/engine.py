@@ -213,6 +213,9 @@ def simulate(data, signals, s, progress=lambda p: None, *, book_factory=Book):
     """Vector mode skips idle spans. Resting orders and barriers retain event semantics."""
     step = STEPS[s.frame]
     validate_bars(data, step)
+    from packages.advanced.regime import risk_model
+
+    risk = risk_model(data, s)
     n = len(data)
     ts = data.index.tolist()
     op, hi, lo, close, volume = (
@@ -248,6 +251,8 @@ def simulate(data, signals, s, progress=lambda p: None, *, book_factory=Book):
         if i // 256 != last:
             progress(i / n)
             last = i // 256
+        if risk:
+            book.s = s = risk(i)
         t = int(ts[i])
         if sparse:
             action = actions[i]

@@ -34,6 +34,13 @@ class Term(Strict):
         if self.key in RAW:
             if self.params or self.output != "value":
                 raise ValueError("原始行情沒有額外參數或輸出")
+        elif self.key == "Regime":
+            from packages.advanced.regime import META as REGIME
+            from packages.advanced.regime import Config
+
+            self.params = Config.model_validate(self.params).model_dump()
+            if self.output not in REGIME["outputs"]:
+                raise ValueError("未知市場狀態")
         elif self.key == "PA":
             self.params = Settings.model_validate(self.params).model_dump()
             if self.output not in META["outputs"]:

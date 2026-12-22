@@ -15,6 +15,8 @@ def connect(root: Path):
 def migrate(root):
     from packages.equity.store import DDL
 
+    from .advanced import DDL as ADV
+
     for name in ("raw", "normalized", "catalog"):
         (root / name).mkdir(parents=True, exist_ok=True)
     with connect(root) as db, db:
@@ -22,6 +24,7 @@ def migrate(root):
         if version > 2:
             raise RuntimeError("Unsupported schema")
         db.executescript(DDL)
+        db.executescript(ADV)
         if version == 0:
             db.executescript("""
                 BEGIN;

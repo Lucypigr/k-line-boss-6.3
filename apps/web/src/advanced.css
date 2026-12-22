@@ -1,0 +1,176 @@
+.ax {
+	display: grid;
+	gap: 16px;
+	grid-template-columns: minmax(0, 1fr);
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+.ax .box {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	min-width: 0;
+	padding: 18px;
+	margin: 0;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--panel);
+}
+.ax small {
+	display: block;
+	line-height: 1.6;
+}
+.ax b,
+.ax strong,
+.ax a {
+	color: var(--mint);
+}
+.axLine,
+.axItem {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	font-size: 14px;
+}
+.axLine > :first-child:not(label) {
+	margin-right: auto;
+}
+.axItem {
+	padding-top: 12px;
+	justify-content: space-between;
+	border-top: 1px solid var(--line);
+}
+.ax canvas,
+.ax svg {
+	display: block;
+	width: 100%;
+	background: #0a111b;
+	touch-action: pan-y;
+	height: 288px;
+}
+.ax svg {
+	height: 96px;
+	color: var(--mint);
+	margin: 12px 0;
+}
+.ax input,
+.ax select {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	border-radius: 7px;
+	border: 1px solid #344354;
+	padding: 10px;
+	color: white;
+	background: #0a111b;
+	font: inherit;
+	accent-color: var(--mint);
+}
+.ax label {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	font-size: 14px;
+	color: #cedde9;
+	min-height: 36px;
+}
+.ax input[type="checkbox"] {
+	width: 17px;
+	height: 17px;
+}
+.axInputs,
+.axTiles {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+.axInputs label {
+	flex-direction: column;
+	align-items: flex-start;
+	min-width: 0;
+}
+.axInputs:first-child {
+	grid-template-columns: 2fr 1fr 1fr;
+}
+.axTiles {
+	grid-template-columns: repeat(6, 1fr);
+}
+.axTiles div {
+	border-radius: 10px;
+	background: var(--panel);
+	padding: 12px;
+	color: #abbacb;
+	font-size: 13px;
+}
+.axTiles strong {
+	font-size: 21px;
+	margin-top: 6px;
+}
+.ax summary {
+	padding: 12px 0;
+	cursor: pointer;
+	border-top: 1px solid var(--line);
+}
+.axScroll {
+	overflow: auto;
+	max-height: 290px;
+}
+.ax table {
+	width: 100%;
+	font-size: 13px;
+	white-space: nowrap;
+	text-align: right;
+	border-collapse: collapse;
+}
+.ax th,
+.ax td {
+	padding: 11px;
+	border-bottom: 1px solid var(--line);
+}
+.ax th:first-child {
+	position: sticky;
+	left: 0;
+	text-align: left;
+	background: #16202b;
+}
+.ax thead {
+	position: sticky;
+	top: 0;
+	background: #16202b;
+	z-index: 1;
+}
+.axRun {
+	background: var(--mint);
+	color: #082a28;
+	font-weight: bold;
+}
+@media (max-width: 800px) {
+	.axInputs:first-child {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.axInputs:first-child label:first-child {
+		grid-column: 1 / -1;
+	}
+	.axTiles {
+		grid-template-columns: repeat(3, 1fr);
+		gap: 6px;
+	}
+	.ax .box {
+		padding: 12px;
+	}
+	.axLine {
+		gap: 8px;
+	}
+	.ax input,
+	.ax select {
+		font-size: 16px;
+		padding: 8px 4px;
+	}
+	.ax button {
+		padding: 10px;
+	}
+	.axTiles div {
+		padding: 8px;
+	}
+}

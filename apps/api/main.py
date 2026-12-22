@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from packages.equity.providers import PROVIDERS
 
+from .advanced import advanced_router
 from .backtest import backtest_router
 from .chart import chart_router
 from .equities import equity_router
@@ -39,6 +40,7 @@ def create_app(root):
             manager.thread.join(timeout=10)
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.include_router(advanced_router(root))
     app.include_router(market_router(root))
     app.include_router(equity_router(root))
     app.include_router(strategy_router(root))

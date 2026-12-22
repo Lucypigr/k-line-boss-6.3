@@ -27,3 +27,6 @@ m07/validation 延續 547e8ad。加入預登記、統計、時間窗口、保留
 
 # 2026-12-23（台灣）QuantLab M08 · v0.8.0
 基準 m07/validation c408b2f，候選 m08/markets。新增 packages/equity、apps/api/equities.py、Equity.tsx，接通圖表、策略、雙層回測、研究和驗證。同步 13,531 檔，四項真實股票與 ETF 樣本共 974 日線，96 組雙層一致，另四組 2024 虛擬貨幣一致。手算與交易區間檢查修正了台股每日最低價變數覆蓋。保留兩筆 M07 淘汰證據，股票研究八次無可晉級候選。乾淨本機 235 項通過。真實 IEX、US ETF、完整總報酬及 iPhone 實機未驗。未部署，無新費用或交易。驗收及 Actions 查詢見 VERIFICATION_M08.md。
+
+# 2026-12-23（台灣）QuantLab M09 · v0.9.0
+m08/markets a14deda → m09/regimes。市場狀態頁接通確認時序、方向績效、配對、有限集合因子、申報與微結構。Regime 白名單、風控與三個 State 策略經原引擎。36 定義中 27 可回測、9 僅訊號。保留歷史證據，257 項本機通過、162 組事件與向量一致、96 組舊股票結果核對一致。兩項股票研究交易不足，BTC 研究僅開發分析。時間單位、欄位衝突、精度、樣本與統計限制詳見 VERIFICATION_M09.md。GitHub 以同提交 Actions 結論為準。Notion 無對應頁面。未部署、未交易、未開始 M10，額外費用 NT$0。

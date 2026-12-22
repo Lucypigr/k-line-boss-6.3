@@ -8,6 +8,7 @@ import duckdb
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from packages.advanced.regime import META as REGIME
 from packages.data.catalog import current
 from packages.data.quality import STEPS
 from packages.indicators.registry import REGISTRY, validate
@@ -94,6 +95,7 @@ def chart_router(root):
     def registry():
         return {
             "action": META,
+            "regime": REGIME,
             "patterns": PATTERNS,
             "indicators": list(REGISTRY.values()),
             "unavailable": {

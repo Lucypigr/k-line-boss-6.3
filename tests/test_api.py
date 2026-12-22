@@ -19,8 +19,8 @@ def client(tmp_path):
 
 
 def test_contract(client):
-    assert client.get("/api/health").json() == {"status": "ok", "version": "0.8.0"}
-    assert client.get("/api/version").json() == {"version": "0.8.0"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": "0.9.0"}
+    assert client.get("/api/version").json() == {"version": "0.9.0"}
     cap = client.get("/api/capabilities").json()
     assert cap["live"] is cap["paper"] is False
     assert cap["mode"] == "RESEARCH"

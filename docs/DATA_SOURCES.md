@@ -18,3 +18,9 @@
 - [Alpha Vantage TIME_SERIES_DAILY](https://www.alphavantage.co/documentation/#daily) 公開 demo 只接 IBM，按原始日線處理，資料涵蓋範圍未獲認證。[使用條款](https://www.alphavantage.co/terms_of_service/) 限制另行使用。SPY 的兩個免費演示端點未提供行情。
 - [Alpaca Basic](https://docs.alpaca.markets/us/docs/about-market-data-api) 只允許 data.alpaca.markets 的 stocks bars，固定 IEX、raw、1Day。IEX 單一市場成交量及價格可能不同於 SIP 全市場。日線由供應商聚合，無法分離時段逐筆資料，不模擬盤外。無真實金鑰測試，不自動切換 SIP、不建立帳戶。啟動時可用 python station.py start --iex 在本機終端隱藏輸入，或從後端程序環境 APCA_API_KEY_ID 及 APCA_API_SECRET_KEY 取得。station 啟動時自程序環境移出，不寫檔、不進前端。禁止提交 .env、在參數或日誌中貼憑證。
 - 自有 CSV（UTF-8）與 Parquet 必須為單一商品未調整日線，欄名 date,open,high,low,close,volume。日期用當地 YYYY-MM-DD 或民國 YYY/MM/DD，數量為股。授權勾選與來源說明必填，系統無法代查文件真偽。同一交易所與商品的檔案共用 file 序列，請勿混合不同市場涵蓋率，重疊日新值會形成新版本。僅可匯入可信檔案。來源可用性、[規則](MARKET_RULES.md)、[公司行為](CORPORATE_ACTIONS.md) 及 [實測](VERIFICATION_M08.md) 需一併查閱。
+
+## M09 · 免費研究樣本
+
+- [Binance 公開資料規格](https://github.com/binance/binance-public-data) 與 [檔案根目錄](https://data.binance.vision/?prefix=data/)。packages/advanced/feeds.py 的 PATHS 固定 ZIP 相對路徑，先核對官方 .CHECKSUM，再以單一 CSV、解壓大小與格式限制處理。2024 年時間欄位毫秒或 UTC 日期字串，不能直接沿用至微秒封存。ETHUSDT spot trades 為 2024-01-01。USDⓈ-M BTCUSDT 同日 metrics、bookDepth、1m klines 及 2024-01 fundingRate，LTCUSDT 同日 bookTicker。BTC 基差另需 M01 同日 Binance 現貨 1m。僅儲存來源、版本、筆數及研究序列。報價、深度、逐筆三者的商品和精度不同。未取得的來源不補造。
+- [SEC submissions](https://data.sec.gov/submissions/CIK0000051143.json) 及 [companyfacts](https://data.sec.gov/api/xbrl/companyfacts/CIK0000051143.json)。核對 CIK 51143，限 IBM 2025 的 10-Q 及 10-K。保留受理時戳、申報日、可用界線及 accession。依 [SEC API](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) 及公平使用指引低頻手動查詢。
+- SQLite advanced_feeds 以類別及內容雜湊去重，查閱最新插入版本。更新失敗時顯示失敗項目，舊版本仍在。來源雜湊不證明原始資料未來不會被供應者修訂。禁止提交行情或將公開存取推論為商用再散布權。[Binance 條款](https://www.binance.com/en/terms) 須按所在地與用途另行確認，本次未核准任何轉售或對外行情服務。

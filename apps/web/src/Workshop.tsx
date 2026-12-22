@@ -415,7 +415,11 @@ export default function Workshop({
 			/>
 		));
 	const ctx = {
-		all: [...registry.indicators, registry.action],
+		all: [
+			...registry.indicators,
+			registry.action,
+			...(registry.regime ? [registry.regime] : []),
+		],
 		frame: s.frame,
 		advanced,
 	};

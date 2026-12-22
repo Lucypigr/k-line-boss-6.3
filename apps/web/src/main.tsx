@@ -34,6 +34,7 @@ import { MarketCenter } from "./MarketCenter";
 import Equity from "./Equity";
 import type { Dataset } from "./market";
 import { ChartSpline } from "lucide-react";
+const Advanced = lazy(() => import("./Advanced"));
 const EvidenceCenter = lazy(() => import("./Evidence"));
 const Research = lazy(() => import("./Research"));
 const Workshop = lazy(() => import("./Workshop"));
@@ -313,6 +314,15 @@ function App() {
 						<div className="empty" role="status">
 							正在讀取工作站狀態…
 						</div>
+					) : page === 5 ? (
+						<Suspense fallback={<p>載入市場狀態…</p>}>
+							<Advanced
+								jump={(n, v = false) => {
+									verify(v);
+									nav(n);
+								}}
+							/>
+						</Suspense>
 					) : page === 4 ? (
 						<Suspense fallback={<p>載入研究中心…</p>}>
 							<div className="rx evTabs">

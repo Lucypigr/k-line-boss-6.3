@@ -40,3 +40,6 @@ SQLite schema 2 增加 library、revisions、favorites。交易鎖避免同一�
 
 ## ADR 0009 · M08 交易日與資金分離
 保留 M01 分區與 24×7 交易路徑。股票以 packages/equity 實作既有 Provider、TradingCalendar 與 CorporateActions 契約。SQLite 追加 securities、series_eq，不改舊表和使用者版本。來源前綴 eq- 分派，股票每版以不可變 Parquet 存原價，逐列雜湊與規則、事件、商品和來源一起封存。讀取按日期下推。資料與策略版號沿用原有快照，不讓最新主檔改寫歷史交易。另存後保留歷史版本，舊回測可重播，沒有任意版本回滾。股票交易日映射隔離於資料、指標、回測和時間窗口邊界。apps/api/equities.py 提供 GET /api/equity/{TW|US}、POST sync、register、watch、save。同源保護沿用 M00。同步式下載會占用一個工作執行緒，單機共用行情寫鎖，長下載可按月分批。
+
+## ADR 0010 · M09 研究與交易隔離
+只讓使用既有單商品行情的狀態策略進入 M04 白名單。訊號專區不建立虛構成交。apps/api/advanced.py 負責版本核對、樣本接觸、時鐘映射與既有引擎呼叫。packages/advanced 隔離統計、封存讀取及狀態機。使用 statsmodels 固定落後的成熟共整合實作以取得 MacKinnon 校準，代價為增加 SciPy、Patsy 與首次載入成本，僅於足夠配對樣本時載入。M07 簽章含新增套件原始碼。SQLite 追加 advanced_feeds，無破壞性遷移。未增加外部資料庫或常駐行情服務。

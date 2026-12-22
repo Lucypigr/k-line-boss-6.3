@@ -1,3 +1,26 @@
+const regime: Record<string, string> = {
+	strongUp: "強升",
+	weakUp: "弱升",
+	strongDown: "強跌",
+	weakDown: "弱跌",
+	range: "區間",
+	contract: "收縮",
+	expand: "擴張",
+	high: "高波動",
+	low: "低波動",
+	transition: "轉換",
+	illiquid: "流動性異常",
+	unknown: "未就緒",
+	stable: "已過暫停期",
+	age: "持續根數",
+	direction: "方向 −2 到 2",
+	atrPct: "ATR 百分比",
+	percentile: "波動百分位",
+	confirm: "連續確認",
+	dwell: "最短持續",
+	pause: "轉換暫停",
+	risk: "動態倉位與保護 0 關 1 開",
+};
 import { names, paramNames } from "./Action";
 import { frames, type Meta } from "./chartApi";
 
@@ -188,7 +211,7 @@ function Operand({
 							{m.outputs.map((o) => (
 								<option key={o} value={o}>
 									{t.key === "PA" && names[o] ? `${names[o]} · ` : ""}
-									{o}
+									{t.key === "Regime" ? (regime[o] ?? o) : o}
 								</option>
 							))}
 						</select>
@@ -197,7 +220,7 @@ function Operand({
 				{Object.entries(t.params).map(([key, v]) => (
 					<Numeric
 						key={key}
-						title={`${side} ${paramNames[key] ?? key}`}
+						title={`${side} ${t.key === "Regime" ? regime[key] : (paramNames[key] ?? key)}`}
 						value={v}
 						min={m?.params[key]?.min}
 						max={m?.params[key]?.max}

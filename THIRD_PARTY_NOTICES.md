@@ -328,3 +328,6 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## M09 Python research dependencies
+[statsmodels 0.14.6](https://www.statsmodels.org/) (BSD), [Patsy 1.0.3](https://patsy.readthedocs.io/) (BSD-2-Clause) and [SciPy 1.18.1](https://scipy.org/) (BSD with additional bundled notices) are installed separately from requirements.txt. See the LICENSE files in each installed distribution for full notices. No Python wheels or market archives are distributed here.

@@ -17,6 +17,7 @@ export type Meta = {
 };
 export type Registry = {
 	action: Meta;
+	regime?: Meta;
 	patterns: Record<string, string>;
 	indicators: Meta[];
 	unavailable: Record<string, string>;

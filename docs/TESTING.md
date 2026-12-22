@@ -34,3 +34,6 @@ M02 的真實行情期間、重跑指令與計時範圍見 [驗收報告](VERIFI
 
 ## M08
 tests/test_equity.py 使用合成資料，tests/equity.spec.ts 驗證桌機與觸控。真實樣本只在明確用於工程驗證的資料庫執行 python -m scripts.verify_markets local。需先開啟工作站完成遷移、備妥四項 2025 日線後關閉工作站。該命令記錄已查看區間，會使股票期間不再是未使用樣本。檢查輸出四個商品各 24 組，保留 M07 已解鎖證據不重跑。詳見 VERIFICATION_M08.md。
+
+## M09
+tests/test_advanced.py 與 tests/advanced.spec.ts 使用隔離合成資料，搭配既有測試及三個自動參數化策略案例。另在已登記接觸的工程副本執行 python -m scripts.verify_advanced PATH_TO_COPY，標準輸出為 CSV。需要 2024 BTC、ETH 日線與 2025 M08 四檔日線。此離線工具不更新正式接觸表，禁止對未開啟的保留集使用。來源及統計證據見 VERIFICATION_M09.md。

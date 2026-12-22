@@ -171,6 +171,7 @@ def resolve(db, key):
 def compatible(versions):
     return (
         versions == VERSIONS
+        or versions == (VERSIONS | dict(platform="0.8.0"))
         or versions == (VERSIONS | dict(platform="0.7.0"))
         or versions == (VERSIONS | dict(platform="0.6.0"))
     )

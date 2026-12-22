@@ -1,4 +1,6 @@
-# QuantLab · M08 · v0.8.0
+# QuantLab · M09 · v0.9.0
+
+在「市場狀態」選主要商品、同市場比較及起迄日，按「分析市場狀態」。點開模型與策略可調整參數，下方可同步固定的 Binance 和 SEC 公開樣本。實際分析和同步會留下接觸紀錄，請避開未使用保留期。配對與衍生品只提供觀測訊號。[狀態](docs/REGIME_SPEC.md) · [進階研究](docs/ADVANCED_RESEARCH_SPEC.md) · [M09 驗收](docs/VERIFICATION_M09.md)
 
 本機三市場研究工作站。市場中心選台股或美股，按同步主檔、搜尋、下載日線，再從歷史版本開啟圖表。策略工坊、回測、研究與統計驗證可選擇已備妥的行情。股票不同於 24×7 現貨，請先核對[市場規則](docs/MARKET_RULES.md)、[來源與金鑰設定](docs/DATA_SOURCES.md)、[公司行為](docs/CORPORATE_ACTIONS.md)、[實測](docs/VERIFICATION_M08.md)。未提供帳戶、實盤或跨幣別合併。
 

@@ -39,12 +39,22 @@ numpy==2.5.5
     # via
     #   -r requirements.in
     #   pandas
+    #   patsy
+    #   scipy
+    #   statsmodels
 opentelemetry-api==1.46.2
     # via fastapi
 packaging==26.4
-    # via pytest
+    # via
+    #   patsy
+    #   pytest
+    #   statsmodels
 pandas==2.3.3
-    # via -r requirements.in
+    # via
+    #   -r requirements.in
+    #   statsmodels
+patsy==1.0.3
+    # via statsmodels
 pluggy==1.7.0
     # via pytest
 psutil==7.1.3
@@ -65,8 +75,12 @@ pytz==2026.6
     # via pandas
 ruff==0.17.8
     # via -r requirements.in
+scipy==1.18.1
+    # via statsmodels
 starlette==1.11.2
     # via fastapi
+statsmodels==0.14.6
+    # via -r requirements.in
 typing-extensions==4.16.0
     # via
     #   anyio

@@ -577,7 +577,7 @@ function Wizard({
 					<small>
 						逗號分隔，或輸入 起點:終點:步長。例 5:20:5。entry 和 exit
 						分別指定進出場，EMA.left.n 同步兩側規則的左運算元。比較可用
-						gt、lt、up、down。價格行為選 PA 路徑。
+						gt、lt、up、down。價格行為選 PA，市場狀態選 Regime 路徑。
 					</small>
 					{p.axes.map((a, i) => (
 						<Choice

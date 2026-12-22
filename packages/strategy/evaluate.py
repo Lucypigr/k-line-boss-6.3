@@ -49,8 +49,13 @@ def evaluate(data, s, benchmark=None, sink=None, shared=None, version="primary")
         for t in p.terms()
         if t.key == "PA"
     }
+    configs.update(
+        ("Regime", t.frame, tuple(t.params.items()))
+        for t in p.terms()
+        if t.key == "Regime"
+    )
     if length * len(configs) > 500000:
-        raise ValueError("價格行為運算量過大，請縮短期間或減少參數組合")
+        raise ValueError("價格行為或狀態運算量過大，請縮短期間或減少參數組合")
 
     def read(t):
         if not isinstance(t, Term):
@@ -62,6 +67,14 @@ def evaluate(data, s, benchmark=None, sink=None, shared=None, version="primary")
         if t.key in RAW:
             native = resample(data, step, seconds)[t.key].copy()
             native.index = native.index + seconds
+        elif t.key == "Regime":
+            from packages.advanced.regime import classify
+
+            key_rg = ("Regime", 1, version, seconds, tuple(t.params.items()))
+            native = cache.get(
+                key_rg,
+                lambda: classify(resample(data, step, seconds), seconds, t.params),
+            )[0][t.output]
         elif t.key == "PA":
             from packages.price_action.engine import analyze
 

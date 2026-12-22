@@ -1,3 +1,8 @@
+# QuantLab M09 · v0.9.0
+2026-12-23 台灣。m09/regimes 自 m08/markets a14deda。以 git log -1 與同 SHA Actions 核對版本。升級前停機備份 local/，依 README 重裝鎖定依賴。從市場狀態選日期與同市場商品，工坊進階條件選 Regime，研究中心可選三個 State 範本。核心 packages/advanced、apps/api/advanced.py、apps/web/src/Advanced.tsx。詳見 docs/REGIME_SPEC.md、ADVANCED_RESEARCH_SPEC.md、VERIFICATION_M09.md。乾淨回歸 257 項，162 組雙模式一致。
+
+本機研究 #8–10，證據 #4 僅開發期。保留 #1–3。2024 現貨、2024 年 1 月合約樣本及 2025 股票均已查看。不得重標未用，禁止消耗原 M07 區間。未具備全市場母體、完整公告、逐秒發布、雙腿或合約帳本、iPhone 實機證據。僅研究，無 M10。
+
 # QuantLab M08 · v0.8.0
 2026-12-23 台灣。m08/markets 自 m07/validation c408b2f。候選提交以 git log -1 和同一 SHA Actions 為準。先停機備份整個 local/，再依 README 更新。市場中心 → 台股或美股 → 同步主檔 → 搜尋及下載 → 圖表。股票資料、事件與交易規則在 packages/equity，入口 apps/api/equities.py、apps/web/src/Equity.tsx。見 docs/VERIFICATION_M08.md、MARKET_RULES.md、CORPORATE_ACTIONS.md。235 項本機通過。工作站股票 974 根、研究 #6、#7、證據 #3 僅開發期。M07 #1、#2 原樣保留，兩商品 2025 第四季與 M08 四檔 2025 全年均已查看。禁止將舊資料重新標為未使用。舊版驗證會核對程式簽章，不可覆寫。
 
