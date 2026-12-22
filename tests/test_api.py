@@ -19,14 +19,19 @@ def client(tmp_path):
 
 
 def test_contract(client):
-    assert client.get("/api/health").json() == {"status": "ok", "version": "0.0.1"}
-    assert client.get("/api/version").json() == {"version": "0.0.1"}
+    assert client.get("/api/health").json() == {"status": "ok", "version": "0.1.0"}
+    assert client.get("/api/version").json() == {"version": "0.1.0"}
     cap = client.get("/api/capabilities").json()
     assert cap["live"] is cap["paper"] is False
     assert cap["mode"] == "RESEARCH"
     assert [
         x["id"] for x in cap["markets"] if not x["active"] and not x["sources"]
-    ] == ["TW", "US", "CRYPTO"]
+    ] == ["TW", "US"]
+    assert cap["markets"][2] == {
+        "id": "CRYPTO",
+        "active": True,
+        "sources": ["binance", "local"],
+    }
 
 
 def test_access(client):
@@ -70,7 +75,7 @@ def test_restart(client, tmp_path):
 
 def test_newer_schema(tmp_path):
     with store.connect(tmp_path) as db:
-        db.execute("pragma user_version=2")
+        db.execute("pragma user_version=3")
     with pytest.raises(RuntimeError):
         store.migrate(tmp_path)
 

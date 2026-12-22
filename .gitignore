@@ -17,3 +17,7 @@ dist/
 *.log
 test-results/
 playwright-report/
+*.zip
+*.CHECKSUM
+*.sqlite-wal
+*.sqlite-shm

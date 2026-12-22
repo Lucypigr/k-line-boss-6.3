@@ -12,3 +12,8 @@ npm run e2e
 ```
 
 有相容 Chromium 可指定 CHROMIUM 絕對路徑省略下載。pytest 在暫存目錄驗證狀態、遷移、安全、真實 Parquet 讀寫及啟停。Playwright 以暫存資料根啟動同源服務，檢查八入口、觸控、工作保存、授權失敗與重試。截圖位於 test-results/。不讀私人資料。CI 使用公開倉庫的標準 Linux、Windows runner。手動檢視文字、佇列狀態、畫面溢出及安全連線。
+
+## M01
+額外檢查 python -m ruff check scripts。CI 的 test_market.py 使用隔離暫存目錄與明標合成資料，不連 Binance。站台測試在桌面及手機各自指定商品名稱，核對缺口、版本和匯出檔名。
+
+可選的真實資料驗收在已啟用 venv 的根目錄執行 python -m scripts.verify_spot。這會連線官方公開端點，在暫存目錄驗證商品主檔、兩日四組序列、分鐘聚合、雜湊、重複匯入、六週期及閏月。完成後清除暫存資料，不會匯入現有帳戶或本地庫。若環境不允許來源，請停止該部分，不以 fixture 替代結果。

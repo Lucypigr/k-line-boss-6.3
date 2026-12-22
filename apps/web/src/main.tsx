@@ -29,6 +29,7 @@ import { createRoot } from "react-dom/client";
 import { labels, type Market, request, snapshot } from "./api";
 import { Terrain } from "./Terrain";
 import "./style.css";
+import { MarketCenter } from "./MarketCenter";
 
 const pages = [
 	"工作站總覽",
@@ -85,7 +86,7 @@ function Clock() {
 function App() {
 	const [page, go] = useState(0),
 		[open, toggle] = useState(false),
-		[market, select] = useState<Market>("TW");
+		[market, select] = useState<Market>("CRYPTO");
 	const [data, set] = useState<Awaited<ReturnType<typeof snapshot>>>(),
 		[busy, loading] = useState(true),
 		[error, fail] = useState("");
@@ -148,7 +149,7 @@ function App() {
 							<b>{markets[id][0]}</b> <small>{id}</small>
 							<p>
 								<em />
-								尚未接入
+								{id === "CRYPTO" ? "現貨歷史資料" : "尚未接入"}
 							</p>
 						</div>
 						<ChevronRight />
@@ -303,7 +304,7 @@ function App() {
 										<em /> SYSTEM ONLINE
 									</strong>
 									<h3>工作站運作正常</h3>
-									<p>本機研究環境已就緒，尚未連接市場資料。</p>
+									<p>本機研究環境已就緒，前往市場中心管理歷史資料。</p>
 									<div className="tags">
 										<span>
 											<CheckCircle2 /> API 已連線
@@ -351,23 +352,27 @@ function App() {
 									</span>
 								</div>
 							)}
-							<div className="box empty">
-								<Icon />
-								<h2>
-									{page === 1 && markets[market][0]}
-									{details[page]}尚未實作
-								</h2>
-								<p>
-									{page === 1
-										? "尚無市場資料"
-										: page === 7
-											? "目前僅供研究，無法送單。"
-											: "此功能尚未開放。"}
-								</p>
-								<button type="button" onClick={() => nav(0)}>
-									返回總覽
-								</button>
-							</div>
+							{page === 1 && market === "CRYPTO" ? (
+								<MarketCenter refreshKey={data} />
+							) : (
+								<div className="box empty">
+									<Icon />
+									<h2>
+										{page === 1 && markets[market][0]}
+										{details[page]}尚未實作
+									</h2>
+									<p>
+										{page === 1
+											? "尚無市場資料"
+											: page === 7
+												? "目前僅供研究，無法送單。"
+												: "此功能尚未開放。"}
+									</p>
+									<button type="button" onClick={() => nav(0)}>
+										返回總覽
+									</button>
+								</div>
+							)}
 							{page === 8 && (
 								<>
 									{cards}

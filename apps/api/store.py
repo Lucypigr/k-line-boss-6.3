@@ -17,7 +17,7 @@ def migrate(root):
         (root / name).mkdir(parents=True, exist_ok=True)
     with connect(root) as db, db:
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version > 1:
+        if version > 2:
             raise RuntimeError("Unsupported schema")
         if version == 0:
             db.executescript("""
@@ -28,6 +28,15 @@ def migrate(root):
                 PRAGMA user_version=1;
                 COMMIT;
             """)
+        if version < 2:
+            db.executescript(
+                (
+                    Path(__file__).resolve().parents[2] / "packages/data/schema.sql"
+                ).read_text()
+            )
+        db.execute(
+            "UPDATE transfers SET status='interrupted' WHERE status IN ('running','cancelling')"
+        )
         db.execute(
             "UPDATE jobs SET status='failed',error='interrupted' WHERE status IN ('queued','running')"
         )

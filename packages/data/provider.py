@@ -1,4 +1,4 @@
-"""M00 contract only. All instants must be timezone-aware."""
+"""Market data contract. All instants must be timezone-aware."""
 
 from collections.abc import Iterable
 from decimal import Decimal
@@ -32,3 +32,16 @@ class Provider(Protocol):
     ) -> Iterable[Bar]:
         """Return bars for [start, end) in UTC."""
         ...
+
+
+class TradingCalendar(Protocol):
+    def is_open(self, instant: AwareDatetime) -> bool: ...
+
+
+class CorporateActions(Protocol):
+    def events(
+        self, instrument: str, start: AwareDatetime, end: AwareDatetime
+    ) -> Iterable[dict]: ...
+
+
+CALENDARS = {"CRYPTO": "UTC-24x7", "TW": None, "US": None}

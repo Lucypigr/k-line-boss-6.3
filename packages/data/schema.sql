@@ -1,0 +1,10 @@
+BEGIN;
+CREATE TABLE instrument(symbol TEXT PRIMARY KEY, base TEXT, currency TEXT, status TEXT, tick TEXT, lot TEXT, venue TEXT DEFAULT 'BINANCE', calendar TEXT DEFAULT 'UTC-24x7', asset_class TEXT DEFAULT 'spot', valid_from TEXT, valid_until TEXT, stable_id TEXT GENERATED ALWAYS AS (venue || ':' || asset_class || ':' || symbol) VIRTUAL, updated TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE watch(symbol TEXT PRIMARY KEY);
+CREATE TABLE manifest(id INTEGER PRIMARY KEY, symbol TEXT, frame TEXT, source TEXT, day INTEGER, digest TEXT, raw TEXT, origin TEXT, rights TEXT, rows INTEGER, first INTEGER, last INTEGER, bytes INTEGER, qa TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX history ON manifest(symbol,frame,source,day,id);
+CREATE VIEW current_data AS SELECT * FROM manifest WHERE id IN (SELECT max(id) FROM manifest GROUP BY symbol,frame,source,day);
+CREATE TABLE transfers(id INTEGER PRIMARY KEY, spec TEXT, status TEXT, progress INTEGER DEFAULT 0,total INTEGER,skipped INTEGER DEFAULT 0,error TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE UNIQUE INDEX one_writer ON transfers((1)) WHERE status IN ('running','cancelling');
+PRAGMA user_version=2;
+COMMIT;

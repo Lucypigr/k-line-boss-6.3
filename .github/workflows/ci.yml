@@ -1,4 +1,4 @@
-name: M00
+name: M01
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -11,15 +11,16 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
+          package-manager-cache: false
       - if: runner.os == 'Windows'
         shell: powershell
         run: |
@@ -30,7 +31,7 @@ jobs:
           python -m pip install -r requirements.txt
           npm ci
           npm run build
-      - run: python -m ruff check station.py apps/api packages tests
+      - run: python -m ruff check station.py apps/api packages tests scripts
       - run: python -m pytest -q
       - run: npm run lint
       - run: npm test

@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .market import market_router
 from .store import connect, migrate, run_check
 
 BASE = Path(__file__).resolve().parents[2]
@@ -22,6 +23,7 @@ def create_app(root):
         yield
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.include_router(market_router(root))
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
     @app.middleware("http")
@@ -34,6 +36,10 @@ def create_app(root):
             )
         ):
             return JSONResponse({"detail": "access_denied"}, 403)
+        if request.url.path == "/api/market/import":
+            length = request.headers.get("content-length", "")
+            if not length.isdigit() or int(length) > 11300000:
+                return JSONResponse({"detail": "oversized"}, 413)
         response = await call_next(request)
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"
@@ -62,9 +68,13 @@ def create_app(root):
             "paper": False,
             "live": False,
             "storage": ["DuckDB", "Parquet"],
-            "jobs": ["storage_check"],
+            "jobs": ["storage_check", "spot_download"],
             "markets": [
-                {"id": key, "active": False, "sources": []}
+                {
+                    "id": key,
+                    "active": key == "CRYPTO",
+                    "sources": ["binance", "local"] if key == "CRYPTO" else [],
+                }
                 for key in ("TW", "US", "CRYPTO")
             ],
         }

@@ -1,4 +1,10 @@
-# 資料目錄
-TW、US、CRYPTO 均 inactive，來源清單空白，無行情、帳戶、訂單、外部 API 或授權主張。介面線框為裝飾。儲存檢查僅以單列整數在暫存目錄測試 Parquet 往返，結束清除。
+# M01 資料來源與權限
 
-packages/data/provider.py 是未接入實際來源的 Provider 協定與 Bar 型別。後續合約採 UTC [start,end)、商品、交易所、幣別、週期、開盤時間、可得時間、Decimal OHLCV。現只強制時區存在。raw/ 保留原始檔，normalized/ 預留正規化 Parquet，catalog/ 預留來源、授權、版本、雜湊、涵蓋時間與品質記錄。未實作下載、匯入或驗證管線。
+2026-12-22 台灣核對。範圍為個人本機現貨研究。未購買 API、行情、主機或服務，無須帳戶或金鑰。
+
+- [Binance Public Data 官方說明](https://github.com/binance/binance-public-data) 提供日檔與月檔、校驗、歷史修訂與 12 欄現貨 klines 規格。讀取開盤時間、OHLC、基礎資產成交量、收盤時間，原 ZIP 完整保留其餘欄位。2025-01-01 UTC 起為微秒，之前為毫秒。收盤時間應為下一週期起點前一個原生時間單位。日檔通常隔天發布，月檔於次月首個星期一提供，實際以來源為準。
+- [現貨 REST 規格](https://github.com/binance/binance-spot-api-docs/blob/master/rest-api.md) 指定公開市場資料使用 https://data-api.binance.vision 。僅 GET /api/v3/exchangeInfo，權重 20，無驗證。清單同步快取五分鐘。實測公告 REQUEST_WEIGHT 每分鐘 6000，會隨來源調整。清單含停止交易商品，無法還原所有歷史下市商品。精度屬同步時快照，歷史有效日未知時留空。
+- 封存根 https://data.binance.vision/data/spot/ 。每筆先取 .CHECKSUM，再讀 ZIP，檢查檔名與 SHA-256。日檔及月檔共用每 400 ms 至多一個請求的保守節流。網路錯誤、5xx、429 最多四次嘗試，延遲 1、2、4 秒並尊重 Retry-After。418 停止，過長冷卻回報限速。403/451 不繞過。404 可調整日期後續傳，月檔 404 改用日檔。
+- [官網條款](https://www.binance.com/en/terms) 讀到英文版 2026-10-27 生效，§27 限定非商業個人或內部業務用途，§33.11 提醒第三方資料的準確與可用性風險。未取得轉售、公開再散布或商用授權。使用人仍須核對所在地、當時適用條款及資格；公開端點可讀不保證所有司法管轄區適用。本專案不散布原始行情。
+- CSV 與 Parquet 由使用者提供，需明確授權聲明、來源代號與權利依據。系統驗證必填欄位、格式、明確同意和資料內容，無法代替人工查證文件真偽。來源以 local- 分隔，另由 GET /api/market/sources 顯示歷次授權紀錄。只匯入可信任的同一商品、同週期檔案。禁止秘密或帳戶資料。
+- 台股、美股未啟用。公司行為與交易日曆僅有介面，勿沿用現貨 24×7 規則。

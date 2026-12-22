@@ -4,3 +4,13 @@
 GET /api/health 驗證 jobs 可讀並回傳版本。GET /api/version、/api/capabilities、/api/jobs 分別回傳版本、能力與最近 20 筆工作。POST /api/jobs/storage-check 需要 X-QuantLab 值 research，回傳 202 與 id。單一工作限制由 SQLite 部分唯一索引保證，重入 409。佇列不可用回 503。以 FastAPI BackgroundTasks 處理短診斷，介面提交後讀取結果，工作進行時每 750ms 再查。沒有持續行情，暫無串流需求。
 
 local/jobs.sqlite 使用 PRAGMA user_version，v0→1 建立 jobs(id,created UTC,status,error)。queued → running → done/failed。重啟把未完成工作記為 interrupted，不重複執行。未知新版拒絕開啟。後續遷移須先停止服務、離線備份整個資料根，再以有序交易升版。回復時保留失敗副本，切回對應程式與備份資料根，不做破壞性降版。
+
+## ADR 0002 · M01 來源分隔與日分區
+保留原有單機架構。SQLite v1 → v2 遷移見 packages/data/schema.sql，新增 instrument、watch、transfers、manifest 及 current_data。M00 jobs 不變。升級前先停機並備份 local/，v1 程式不可開啟 v2 資料庫。還原須用原程式與同版備份。
+
+- market.py 提供 /api/market 下的 REST。GET overview、symbols、sources、manifest、bars。POST sync、watch、download、cancel/{job}、import。寫入沿用 X-QuantLab 研究標頭與同源限制。交易功能維持關閉。
+- transfers.py 單下載工作與分區寫入鎖。網路等待時可查進度和取消。取消會在請求、分塊讀取及日分區間生效，已存成功分區保留。程序重啟把未完工作標為 interrupted。續傳以 UTC 日為界，未完成 ZIP 重新下載。增量僅略過完整且檔案存在的日期；重新下載可查核官方修訂。缺失或校驗失敗立即回報，未偽造空列。
+- local/raw/<sha256> 按原始位元組保存。local/normalized/<digest>.parquet 以日分區，開盤 timestamp、available_at 均為 UTC 秒，OHLCV 為 DECIMAL(38,18)。雜湊輸入是週期秒數與 LF，接著依時間升序，每列 UTC 秒及五個固定 18 位小數，以逗號和 LF 編碼。商品、週期、來源、UTC 日、版本 ID 在 manifest 連結檔案，保留授權、原始 URL 或 mapping、下載時間、筆數、大小、QA、版本。內容相同可共用實體檔。SQLite 保存目錄，DuckDB 直接查詢 Parquet，無常駐多程序寫入。
+- 內部區間 [start,end)，使用者日期起迄均含當天。available_at 採完整 bar 結束邊界，屬理論最早時間，實際封存晚於收盤。來源檔寫入時間另記。未收盤、負量、非法價格、錯誤時間列不入庫。同檔相同時間採第一個有效值，統計重複與衝突。新匯入可修訂同來源同日資料，舊版本可用 bars 的 version 參數查回。官方整日資料採新版本，缺漏如實揭露。來源間不混合。
+- 覆蓋缺漏以首末有效時間計算。官方分區額外核對整日預期數，匯入 QA 另列全檔統計。只用完整連續且對齊的來源列聚合，缺一列就跳過該組。跨週期檢查在新版本記錄當時對照版本及差異數。未實作交易或指標。
+- Instrument 的穩定識別採 venue:asset_class:symbol，目前僅 Binance 現貨命名空間。未核實手動代號保留 UNVERIFIED。後續市場需依 venue 與資產類型擴充鍵和獨立日曆。財報公告與生效日、逐筆成交序號、衍生品到期與合約規格需另建事件表，不能假裝是現貨 OHLCV。詳 PLAN §04。

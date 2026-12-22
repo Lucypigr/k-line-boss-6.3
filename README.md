@@ -1,10 +1,19 @@
-# QuantLab · M00 · v0.0.1
+# QuantLab · M01 · v0.1.0
 
-跨市場量化研究工作站。僅供本機研究。目前可查服務、瀏覽八個中心、執行儲存檢查與查看工作紀錄。尚無行情、策略、績效、模擬或下單能力。
+本機跨市場量化研究工作站。現階段提供 Binance 現貨歷史資料與有權檔案的品質管理。研究模式限定，台美股、策略、績效、帳戶與交易未啟用。
+
+## 從市場中心開始
+1. 首次升級先停止舊工作站，備份 local/。依下方方式安裝與啟動。
+2. 點「現貨歷史資料」→「同步商品」，搜尋交易對，點商品後可加入自選。無法同步時也可直接輸入代號。商品狀態由交易所清單決定。
+3. 選 1m、5m、15m、1h、4h 或 1d，填入 UTC 起迄日期（含首尾），按「下載 / 增量更新」。例如 BTCUSDT，2024-01-01 到 2024-01-02，1m 應有 2,880 筆。再次提交相同區間會跳過完整日期。需要檢查來源修訂時勾選重新下載。下載中可取消並按商品續傳。
+4. 在資料目錄選擇序列，查看覆蓋、缺漏、資料版本、來源和校驗值。預覽前 10 筆，可選完整聚合或匯出 CSV。單次匯出至多 10 萬列，聚合最多讀取 20 萬列，超過請分段查詢。
+5. 匯入只接受有權的同一交易對、同一週期現貨 CSV（含 UTF-8 標頭）或 Parquet。填來源、授權依據、時間及 OHLCV 六個原始欄名。時間採 Unix 秒、毫秒、微秒或具時區 ISO 時間。單檔最多 8 MiB、10 萬列。使用不同來源代號隔離各資料庫。
+
+原始行情僅保存在使用者本機。下載程式碼不會附帶行情。[來源與限制](docs/DATA_SOURCES.md) · [驗收紀錄](docs/VERIFICATION_M01.md)
 
 ## Windows 快速啟動
 
-使用可寫入的個人資料夾，先安裝 Python 3.12 x64（含 py launcher）、Node.js 24 x64（含 npm）與 Windows PowerShell 5.1。確認 py -3.12 -V、node -v 可用。首次安裝需要網路，執行時無須外部服務。
+使用可寫入的個人資料夾，先安裝 Python 3.12 x64（含 py launcher）、Node.js 24 x64（含 npm）與 Windows PowerShell 5.1。確認 py -3.12 -V、node -v 可用。首次安裝需要網路，本機查詢無須網路，商品同步與下載需連線。
 
 1. 雙擊 install.cmd，建立 .venv、依鎖檔安裝並建置。更新版本後重跑。若系統政策拒絕腳本，保留原政策，按下方命令手動執行。
 2. 雙擊 start.cmd，保留主控台，瀏覽器會開啟 http://127.0.0.1:8765/ 。若未開啟請手動開啟此網址。按「執行儲存檢查」，預期出現「檢查通過」。點市場卡片查看接入狀態。手機從左上角開選單。
@@ -25,4 +34,4 @@ npm.cmd run build
 Linux 可改用 python3.12 建立 venv，執行 source .venv/bin/activate，以上命令改用 python 與 npm。
 資料預設在 local/。使用環境變數 QUANTLAB_HOME 時，啟停請使用相同絕對路徑，放在 Git 目錄外。.env.example 僅供參考，不自動載入。
 
-[iPhone 安全連線](docs/SECURITY.md) · [測試](docs/TESTING.md) · [驗收](docs/VERIFICATION_M00.md) · [交接](HANDOFF.md) · [總企劃](PLAN.md)
+[iPhone 安全連線](docs/SECURITY.md) · [測試](docs/TESTING.md) · [驗收](docs/VERIFICATION_M01.md) · [交接](HANDOFF.md) · [總企劃](PLAN.md)
