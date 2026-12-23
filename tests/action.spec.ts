@@ -35,7 +35,7 @@ test("confirmed action replay, search and strategy evidence", async ({
 		if (isMobile) await page.getByLabel("開啟選單").tap();
 		await button(key).click();
 	};
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	await nav("技術圖表");
 	await page.getByLabel("圖表來源").selectOption("local-trial");
 	await page.getByLabel("圖表商品").selectOption(symbol);

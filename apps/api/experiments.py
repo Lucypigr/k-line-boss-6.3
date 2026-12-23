@@ -45,6 +45,7 @@ VERSIONS = dict(
     search="1",
 )
 DDL = """
+CREATE TABLE IF NOT EXISTS guided(experiment INTEGER PRIMARY KEY, protocol TEXT NOT NULL, evidence INTEGER, error TEXT);
 CREATE TABLE IF NOT EXISTS experiments(
  id INTEGER PRIMARY KEY, parent INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP,
  status TEXT, phase TEXT DEFAULT 'screen', plan TEXT,bases TEXT,snapshots TEXT,
@@ -171,13 +172,14 @@ def resolve(db, key):
 def compatible(versions):
     return (
         versions == VERSIONS
+        or versions == (VERSIONS | dict(platform="0.9.0"))
         or versions == (VERSIONS | dict(platform="0.8.0"))
         or versions == (VERSIONS | dict(platform="0.7.0"))
         or versions == (VERSIONS | dict(platform="0.6.0"))
     )
 
 
-def create(root, plan, repeat=False):
+def create(root, plan, repeat=False, *, protocol=None):
     with connect(root) as db, db:
         db.execute("BEGIN IMMEDIATE")
         old = (
@@ -202,7 +204,9 @@ def create(root, plan, repeat=False):
         )
         if size > plan.disk * 1024**2:
             raise ValueError("快照超出儲存預算")
-        return db.execute(
+        if protocol and "error" in snaps[0]:
+            raise ValueError(snaps[0]["error"] + "，請到市場中心補齊或縮短期間")
+        job = db.execute(
             "INSERT INTO experiments(parent,status,plan,bases,snapshots,versions,requested,bytes) VALUES(?,'queued',?,?,?,?,?,?)",
             (
                 plan.parent,
@@ -214,6 +218,12 @@ def create(root, plan, repeat=False):
                 size,
             ),
         ).lastrowid
+        if protocol:
+            db.execute(
+                "INSERT INTO guided(experiment,protocol) VALUES(?,?)",
+                (job, dump(protocol)),
+            )
+        return job
 
 
 class Halt(Exception):
@@ -227,8 +237,11 @@ class Manager:
         self.thread = threading.Thread(target=self.loop, daemon=True)
 
     def loop(self):
+        from .guided import advance
+
         while not self.stop.wait(0.15):
             with connect(self.root) as db:
+                advance(self.root, db)
                 with db:
                     row = db.execute(
                         "SELECT * FROM experiments WHERE status='queued' ORDER BY id LIMIT 1"

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function load(page: Page, phone: boolean) {
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	if (phone) await page.getByLabel("開啟選單").tap();
 	await page.getByRole("button", { name: "技術圖表" }).click();
 	await expect(page.getByTestId("plot")).toBeVisible();

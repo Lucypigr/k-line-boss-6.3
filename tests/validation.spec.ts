@@ -53,7 +53,7 @@ test("pre-register, inspect evidence and unlock once", async ({
 			{ timeout: 40000 },
 		)
 		.toBe("done");
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	const press = (name: string) => {
 		const b = page.getByRole("button", { name, exact: true });
 		return isMobile ? b.tap() : b.click();

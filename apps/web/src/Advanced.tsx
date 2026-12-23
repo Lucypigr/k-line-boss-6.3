@@ -641,8 +641,12 @@ const fields = {
 };
 const id = (d: Dataset) => [d.symbol, d.source, d.frame].join(" · ");
 export default function Advanced({
+	onInstrument,
+	preset,
 	jump,
 }: {
+	onInstrument?: (x: Dataset, a: string, b: string) => void;
+	preset?: { dataset: Dataset; start: string; end: string };
 	jump: (n: number, v?: boolean) => void;
 }) {
 	const [all, list] = useState<Dataset[]>([]),
@@ -657,6 +661,9 @@ export default function Advanced({
 	const [options, load] = useState<string[]>([]),
 		[keys, choose] = useState(["StateTrend", "StateRange", "StateBreak"]);
 	const first = assets[0];
+	useEffect(() => {
+		if (first) onInstrument?.(first, start, end);
+	}, [first, onInstrument, start, end]);
 	const select = useCallback((d: Dataset, peers: Dataset[] = []) => {
 		pick([d, ...peers]);
 		from(d.start.slice(0, 10));
@@ -689,6 +696,32 @@ export default function Advanced({
 						d.source === "binance" &&
 						d.frame === "1d",
 				);
+				if (preset) {
+					const d = a.find((x) => id(x) === id(preset.dataset));
+					if (d) {
+						select(d);
+						from(preset.start);
+						const maxDays =
+							(
+								{
+									"1m": 3,
+									"5m": 17,
+									"15m": 52,
+									"1h": 208,
+									"4h": 833,
+								} as Record<string, number>
+							)[d.frame] ?? 5000;
+						const last = new Date(
+							Date.parse(preset.start) + 86400000 * maxDays - 1,
+						)
+							.toISOString()
+							.slice(0, 10);
+						to(preset.end > last ? last : preset.end);
+						if (preset.end > last)
+							say("狀態分析上限 5,000 根，本次先載入至 " + last);
+						return;
+					}
+				}
 				if (btc)
 					select(
 						btc,
@@ -708,7 +741,7 @@ export default function Advanced({
 		api<{ templates: { key: string }[] }>("strategies")
 			.then((t) => load(t.templates.map((x) => x.key)))
 			.catch((e) => say(e.message));
-	}, [select]);
+	}, [select, preset]);
 	async function run(group?: string) {
 		wait(true);
 		say("");

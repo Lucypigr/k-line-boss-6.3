@@ -30,7 +30,7 @@ test("research wizard, controls, results and export", async ({
 		},
 	});
 	expect(response.ok()).toBeTruthy();
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	const button = (name: string) =>
 		page.getByRole("button", { name, exact: true });
 	const press = (name: string) =>

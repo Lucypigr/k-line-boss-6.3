@@ -20,3 +20,5 @@ M07 先讀 docs/VALIDATION_SPEC.md、VERIFICATION_M07.md。只用隔離合成資
 M08 先讀 docs/MARKET_RULES.md、CORPORATE_ACTIONS.md、VERIFICATION_M08.md。股票依交易日及實際原價模擬，研究價與成交價分離。不可把休市當缺漏、把應收當可用資金、把 IEX 當 SIP、混合幣別或宣稱完整總報酬。保留既有股票與虛擬貨幣曝光紀錄，測試僅用隔離樣本。新日曆或規則要更新版本與手算回歸。全系統僅 RESEARCH，live=false。
 
 M09 先讀 docs/REGIME_SPEC.md、ADVANCED_RESEARCH_SPEC.md、VERIFICATION_M09.md。Regime 只看確認資料，變更要重驗截斷、多週期、遲滯、風控及 M07。配對、因子、微結構、事件僅在可驗證的資料精度下研究，不得接單邊績效。新增資料或分析須記錄接觸區間。保留先前證據與研究，不得上傳本機行情與實驗。維持 RESEARCH，live 固定 false。
+
+M09.1 先讀 docs/VERIFICATION_M09_1.md。回歸需同時測預設簡易與專業模式。引導任務只執行 study，不得自動解鎖正式樣本。Pages 僅同步 apps/web/public/m09-1/，不含任何報告或本機資料。

@@ -34,6 +34,7 @@ import { MarketCenter } from "./MarketCenter";
 import Equity from "./Equity";
 import type { Dataset } from "./market";
 import { ChartSpline } from "lucide-react";
+const Simple = lazy(() => import("./Simple"));
 const Advanced = lazy(() => import("./Advanced"));
 const EvidenceCenter = lazy(() => import("./Evidence"));
 const Research = lazy(() => import("./Research"));
@@ -95,6 +96,28 @@ function Clock() {
 	);
 }
 function App() {
+	const [simple, mode] = useState(
+		() =>
+			location.search !== "?mode=pro" &&
+			localStorage.getItem("ql.mode") !== "pro",
+	);
+	const [record, openRecord] = useState<number>();
+	function switchMode(
+		easy: boolean,
+		n = 0,
+		id?: number,
+		v = false,
+		d?: Dataset,
+		m?: Market,
+	) {
+		localStorage.setItem("ql.mode", easy ? "easy" : "pro");
+		mode(easy);
+		verify(v);
+		openRecord(id);
+		setFocus(d);
+		if (m) select(m);
+		nav(n);
+	}
 	const [validation, verify] = useState(false);
 	const [focus, setFocus] = useState<Dataset>();
 	const [page, go] = useState(0),
@@ -215,6 +238,26 @@ function App() {
 			)}
 		</section>
 	);
+	if (simple)
+		return (
+			<Suspense fallback={<p role="status">載入工作站…</p>}>
+				{error ? (
+					<div className="box empty bad" role="alert">
+						{error}
+						<button type="button" onClick={() => refresh()}>
+							重試
+						</button>
+					</div>
+				) : data ? (
+					<Simple
+						version={data.health.version}
+						pro={(n, id, v, d, m) => switchMode(false, n, id, v, d, m)}
+					/>
+				) : (
+					<p role="status">正在檢查研究環境…</p>
+				)}
+			</Suspense>
+		);
 	return (
 		<>
 			{open && (
@@ -258,6 +301,7 @@ function App() {
 									aria-current={page === i ? "page" : undefined}
 									onClick={() => {
 										setFocus(undefined);
+										openRecord(undefined);
 										nav(i);
 									}}
 								>
@@ -287,6 +331,13 @@ function App() {
 						<PanelLeft />
 						QuantLab <ChevronRight /> {pages[page]}
 					</span>
+					<button
+						type="button"
+						className="backEasy"
+						onClick={() => switchMode(true)}
+					>
+						簡易模式
+					</button>
 					<Clock />
 					<span className="mode">
 						<FlaskConical />
@@ -344,9 +395,9 @@ function App() {
 								</div>
 							</div>
 							{validation ? (
-								<EvidenceCenter />
+								<EvidenceCenter initialId={record} />
 							) : (
-								<Research workshop={() => nav(2)} />
+								<Research initialId={record} workshop={() => nav(2)} />
 							)}
 						</Suspense>
 					) : page === 2 ? (
@@ -362,6 +413,7 @@ function App() {
 					) : page === 3 ? (
 						<Suspense fallback={<p>載入回測…</p>}>
 							<Backtest
+								initialId={record}
 								manage={() => {
 									select("CRYPTO");
 									nav(1);

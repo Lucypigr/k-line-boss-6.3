@@ -175,13 +175,17 @@ function Editor({
 	);
 }
 export default function Charts({
+	onInstrument,
+	bounds,
 	focus,
 	manage,
 }: {
 	focus?: Dataset;
+	onInstrument?: (x: Dataset, a: string, b: string) => void;
+	bounds?: { start: string; end: string };
 	manage: () => void;
 }) {
-	const [c, config] = useState<Config>(() => setup(focus));
+	const [c, config] = useState<Config>(() => ({ ...setup(focus), ...bounds }));
 	const [items, catalog] = useState<Dataset[]>(),
 		[registry, register] = useState<Registry>();
 	const [error, fail] = useState(""),
@@ -190,6 +194,15 @@ export default function Charts({
 	const [full, show] = useState<View>(),
 		[loading, load] = useState(false),
 		[cursor, hover] = useState(-1);
+	useEffect(() => {
+		const match =
+			items?.find(
+				(x) =>
+					x.symbol === c.symbol && x.source === c.source && x.frame === c.frame,
+			) ?? items?.find((x) => x.symbol === c.symbol && x.source === c.source);
+		if (match && onInstrument)
+			onInstrument({ ...match, frame: c.frame }, c.start, c.end);
+	}, [items, c.symbol, c.source, c.frame, c.start, c.end, onInstrument]);
 	const [search, find] = useState(""),
 		[library, open] = useState(false),
 		[dates, toggle] = useState(false),
@@ -379,8 +392,15 @@ export default function Charts({
 				items?.find((x) => x.source === d.source && x.symbol !== d.symbol)
 					?.symbol || "",
 			frame,
-			start: "",
-			end: "",
+			start: bounds ? d.start.slice(0, 10) : "",
+			end: bounds
+				? new Date(
+						Math.min(Date.parse(d.end), Date.parse(d.start) + 366 * 86400000) -
+							1,
+					)
+						.toISOString()
+						.slice(0, 10)
+				: "",
 			lines: c.lines.map((l) =>
 				l.frame && frames.indexOf(l.frame) < frames.indexOf(frame)
 					? { ...l, frame: undefined }

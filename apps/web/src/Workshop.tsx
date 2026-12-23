@@ -209,10 +209,20 @@ const cost = {
 	seed: "種子",
 };
 export default function Workshop({
+	preset,
+	onSaved,
 	manage,
 	history,
 }: {
 	manage: () => void;
+	preset?: {
+		key: string;
+		dataset: Dataset;
+		start: string;
+		end: string;
+		cash: number;
+	};
+	onSaved?: (id: number, spec: Draft) => void;
 	history: () => void;
 }) {
 	const [lib, setLib] = useState<Library>({
@@ -253,6 +263,27 @@ export default function Workshop({
 					o.datasets.find((d) => d.frame === "1h" && d.symbol === "BTCUSDT") ??
 					o.datasets.find((d) => d.frame === "1h") ??
 					o.datasets[0];
+				if (preset) {
+					const saved = l.versions.find((v) => "v" + v.id === preset.key);
+					const t =
+						l.templates.find((x) => x.key === preset.key) ?? l.templates[0];
+					focus(saved ? String(saved.book) : t.key);
+					mode(true);
+					setDraft({
+						...initial,
+						...choose(preset.dataset),
+						strategy: "Rules",
+						program: t.program,
+						reference: null,
+						signal_frame: null,
+						...saved?.spec,
+						revision: saved?.id ?? null,
+						start: preset.start,
+						end: preset.end,
+						cash: preset.cash,
+					});
+					return;
+				}
 				setDraft({
 					...initial,
 					...(d ? choose(d) : {}),
@@ -267,7 +298,7 @@ export default function Workshop({
 		return () => {
 			live = false;
 		};
-	}, []);
+	}, [preset]);
 	if (!draft || !registry)
 		return (
 			<div>
@@ -354,6 +385,7 @@ export default function Workshop({
 		setLib(data);
 		revision(data.versions.find((r) => r.id === item.id) as Revision);
 		note(`已儲存版本 v${item.version}`);
+		onSaved?.(item.id, valid());
 	}
 	async function refresh(path: string, method = "POST") {
 		await call(root + path, {}, method);

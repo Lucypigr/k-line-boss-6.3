@@ -46,6 +46,7 @@ export const initial = {
 	seed: 42,
 };
 type Config = typeof initial & {
+    reference?:string|null;
 	program?: import("./RuleEditor").Program | null;
 	revision?: number | null;
 };
@@ -539,11 +540,17 @@ export function choose(d: Dataset) {
 		signal_frame: "",
 	};
 }
-export default function Backtest({ manage }: { manage: () => void }) {
+export default function Backtest({
+	manage,
+	initialId,
+}: {
+	manage: () => void;
+	initialId?: number;
+}) {
 	const [s, set] = useState(initial),
 		[list, catalog] = useState<Dataset[]>([]),
 		[jobs, history] = useState<Job[]>([]),
-		[selected, select] = useState(0),
+		[selected, select] = useState(initialId ?? 0),
 		[result, show] = useState<{ id: number; report: Report; bars: Row[] }>(),
 		[error, fail] = useState(""),
 		[revision, refresh] = useState(0);

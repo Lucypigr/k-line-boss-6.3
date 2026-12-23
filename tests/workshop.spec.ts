@@ -29,7 +29,7 @@ test("workshop groups, revisions, JSON and matched comparison", async ({
 			})
 		).ok(),
 	).toBeTruthy();
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	if (isMobile) await page.getByLabel("開啟選單").tap();
 	await page.getByRole("button", { name: "策略工坊", exact: true }).click();
 	await page.getByLabel("商品與來源").selectOption(`${symbol}/local-trial`);

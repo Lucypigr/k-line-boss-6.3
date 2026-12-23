@@ -26,7 +26,7 @@ test("regimes, pairs and finite factor universe", async ({
 		});
 		expect(r.ok()).toBeTruthy();
 	}
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	if (isMobile) await page.getByLabel("開啟選單").tap();
 	await page.getByRole("button", { name: "市場狀態", exact: true }).click();
 	await page

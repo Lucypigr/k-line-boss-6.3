@@ -491,3 +491,21 @@ i {
 		flex-wrap: wrap;
 	}
 }
+header .backEasy {
+	margin-left: auto;
+	white-space: nowrap;
+	border-color: #345953;
+	color: var(--mint);
+	min-height: 40px;
+}
+@media (max-width: 760px) {
+	header .backEasy {
+		padding: 7px 10px;
+	}
+	header:has(.backEasy) .clock {
+		display: none;
+	}
+	header .mode {
+		white-space: nowrap;
+	}
+}

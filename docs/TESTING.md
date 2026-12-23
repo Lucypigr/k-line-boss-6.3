@@ -37,3 +37,6 @@ tests/test_equity.py 使用合成資料，tests/equity.spec.ts 驗證桌機與�
 
 ## M09
 tests/test_advanced.py 與 tests/advanced.spec.ts 使用隔離合成資料，搭配既有測試及三個自動參數化策略案例。另在已登記接觸的工程副本執行 python -m scripts.verify_advanced PATH_TO_COPY，標準輸出為 CSV。需要 2024 BTC、ETH 日線與 2025 M08 四檔日線。此離線工具不更新正式接觸表，禁止對未開啟的保留集使用。來源及統計證據見 VERIFICATION_M09.md。
+
+## M09.1
+tests/test_guided.py 驗證全範本的實際建構、隔離與版本。tests/simple.spec.ts 使用隔離行情，驗證短區間錯誤、研究稽核、儲存與重載、回測、模式與讀檔。既有頁面從 /?mode=pro 進入。CI 不下載行情。手動驗收依 VERIFICATION_M09_1.md，請在獨立目錄執行。

@@ -8,7 +8,7 @@ test("台股搜尋、自選、日線與現股回測", async ({ page, isMobile })
 			await page.request.post("/api/equity/TW/register", { headers, data })
 		).ok(),
 	).toBeTruthy();
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	await page.getByText("台股", { exact: true }).click();
 	await page.getByLabel("搜尋股票").fill(data.name);
 	const star = page.getByLabel(`收藏 ${symbol}`);

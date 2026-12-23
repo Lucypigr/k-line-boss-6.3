@@ -17,6 +17,7 @@ from .chart import chart_router
 from .equities import equity_router
 from .evidence import evidence_router, setup_evidence
 from .experiments import Manager, research_router, setup
+from .guided import guided_router
 from .market import market_router
 from .store import connect, migrate, run_check
 from .strategies import strategy_router
@@ -40,6 +41,7 @@ def create_app(root):
             manager.thread.join(timeout=10)
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.include_router(guided_router(root))
     app.include_router(advanced_router(root))
     app.include_router(market_router(root))
     app.include_router(equity_router(root))
@@ -62,6 +64,7 @@ def create_app(root):
             return JSONResponse({"detail": "access_denied"}, 403)
         if request.method == "POST" and request.url.path in (
             "/api/backtests",
+            "/api/guided",
             "/api/research",
             "/api/evidence",
             "/api/strategies",

@@ -633,7 +633,7 @@ const actions: Record<string, string> = {
 	final: "解鎖最終保留",
 	nominate: "列為模擬交易候選",
 };
-export default function EvidenceCenter() {
+export default function EvidenceCenter({ initialId }: { initialId?: number }) {
 	const [studies, setStudies] = useState<Study[]>([]),
 		[history, list] = useState<History[]>([]),
 		[p, set] = useState<Rule>(),
@@ -662,10 +662,11 @@ export default function EvidenceCenter() {
 				setStudies(done);
 				list(h);
 				if (done.length) set(initial(done[0]));
-				if (h.length) show(await api<Evidence>(`${root}/${h[0].id}`));
+				if (h.length)
+					show(await api<Evidence>(`${root}/${initialId ?? h[0].id}`));
 			})
 			.catch((x) => warn(String(x)));
-	}, []);
+	}, [initialId]);
 	useEffect(() => {
 		if (!e?.stage.startsWith("running-")) return;
 		const id = e.id;

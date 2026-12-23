@@ -1,3 +1,8 @@
+# QuantLab M09.1 · v0.9.1
+2026-12-23 台灣。m09.1/workstation 自 m09/regimes ec30daf。請以本分支 HEAD 及同 SHA 的 M09.1 Actions 為準。啟動前停機備份 local/，依 README 更新。簡易市場分析 → 選擇策略 → 一鍵研究 → 詳細研究證據 → 儲存策略。專業模式可直達對應紀錄。見 docs/VERIFICATION_M09_1.md、ADR 0011。
+
+核心為 Simple.tsx、guide.ts、apps/api/guided.py 與 experiments.py。只新增 guided 對照表。不得重新開啟 M07 已用期間。不要把 Pages 靜態報告頁當成本機資料庫。請保留 gh-pages 既有根頁與 main。未測實體 iPhone，無外網後端。停止於 M09.1，未啟動 M10。
+
 # QuantLab M09 · v0.9.0
 2026-12-23 台灣。m09/regimes 自 m08/markets a14deda。以 git log -1 與同 SHA Actions 核對版本。升級前停機備份 local/，依 README 重裝鎖定依賴。從市場狀態選日期與同市場商品，工坊進階條件選 Regime，研究中心可選三個 State 範本。核心 packages/advanced、apps/api/advanced.py、apps/web/src/Advanced.tsx。詳見 docs/REGIME_SPEC.md、ADVANCED_RESEARCH_SPEC.md、VERIFICATION_M09.md。乾淨回歸 257 項，162 組雙模式一致。
 

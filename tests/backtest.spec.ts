@@ -29,7 +29,7 @@ test("research run, report, ledger CSV and historical replay", async ({
 			})
 		).ok(),
 	).toBeTruthy();
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	if (isMobile) await page.getByLabel("開啟選單").tap();
 	await page.getByRole("button", { name: "回測中心", exact: true }).click();
 	await page.getByLabel("商品與來源").selectOption(`${symbol}/local-trial`);

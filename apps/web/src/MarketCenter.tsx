@@ -380,7 +380,8 @@ export function MarketCenter({
 						</label>
 						<button
 							type="button"
-							disabled={busy || !symbol}
+							// Wait for the initial list above this control to settle before touch input.
+							disabled={busy || !symbol || !info || (!symbols && !err)}
 							onClick={() =>
 								act(async () => {
 									await market("watch", { symbol, enabled: !watched });

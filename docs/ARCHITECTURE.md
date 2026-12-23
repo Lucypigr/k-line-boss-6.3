@@ -43,3 +43,8 @@ SQLite schema 2 增加 library、revisions、favorites。交易鎖避免同一�
 
 ## ADR 0010 · M09 研究與交易隔離
 只讓使用既有單商品行情的狀態策略進入 M04 白名單。訊號專區不建立虛構成交。apps/api/advanced.py 負責版本核對、樣本接觸、時鐘映射與既有引擎呼叫。packages/advanced 隔離統計、封存讀取及狀態機。使用 statsmodels 固定落後的成熟共整合實作以取得 MacKinnon 校準，代價為增加 SciPy、Patsy 與首次載入成本，僅於足夠配對樣本時載入。M07 簽章含新增套件原始碼。SQLite 追加 advanced_feeds，無破壞性遷移。未增加外部資料庫或常駐行情服務。
+
+## ADR 0011 · 簡易流程共用原研究引擎
+React 保持單一模式入口。POST /api/guided 僅接受商品、策略識別、日期與資金。研究和預先設定的驗證條件在同一 SQLite 交易建立。GET /api/guided 提供實驗、證據與錯誤對照。原本單一協調器在 M06 完成後凍結候選，排程 M07 study。序列執行避免第二套運算池，但統計工作會占用佇列。中斷後只補尚未建立證據或仍凍結的工作，已使用資料不自動解鎖重試。
+
+Pages 無 Python、私有磁碟與常駐佇列。採用 quantlab-summary-1 欄位白名單傳遞摘要，不開放跨站 API、遠端連線或上傳。靜態頁限制 JSON 64 KiB，純文字輸出，禁止網路資料連線。識別碼用於比對原始紀錄，無法認證外來檔案。

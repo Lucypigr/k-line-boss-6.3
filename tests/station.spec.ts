@@ -9,7 +9,7 @@ test("workstation and all centers", async ({ page, isMobile }, info) => {
 				() => document.documentElement.scrollWidth <= innerWidth,
 			),
 		).toBe(true);
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	await expect(page.getByText("工作站運作正常")).toBeVisible();
 	await expect(page.getByText("股票與 ETF 日線")).toHaveCount(2);
 	await assertWidth();
@@ -61,7 +61,7 @@ test("loading, access denied and retry", async ({ page }) => {
 		},
 		{ times: 1 },
 	);
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	await expect(page.getByRole("status")).toBeVisible();
 	release();
 	await expect(page.getByRole("alert")).toContainText("未獲授權");
@@ -74,7 +74,7 @@ test("market center: watch, authorized fixture, report, export", async ({
 	isMobile,
 }, info) => {
 	const name = isMobile ? "TESTMOBILE" : "TESTDESKTOP";
-	await page.goto("/");
+	await page.goto("/?mode=pro");
 	await page.getByText("現貨歷史資料", { exact: true }).click();
 	const field = page.getByLabel("交易對", { exact: true });
 	await field.fill(name);

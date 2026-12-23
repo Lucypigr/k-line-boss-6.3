@@ -1125,13 +1125,19 @@ function Results({ s, save }: { s: Study; save: (r: Trial) => void }) {
 		</>
 	);
 }
-export default function Research({ workshop }: { workshop: () => void }) {
+export default function Research({
+	workshop,
+	initialId,
+}: {
+	workshop: () => void;
+	initialId?: number;
+}) {
 	const [lib, library] = useState<Strategy[]>([]),
 		[sets, catalog] = useState<Dataset[]>([]),
 		[p, set] = useState(initial),
 		[history, list] = useState<Study[]>([]),
 		[s, show] = useState<Study>(),
-		[id, select] = useState(-1),
+		[id, select] = useState(initialId ?? -1),
 		[message, note] = useState(""),
 		[busy, lock] = useState(false),
 		[rev, refresh] = useState(0);
