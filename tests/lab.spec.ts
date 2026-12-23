@@ -1,0 +1,61 @@
+import { test, expect } from "@playwright/test";
+test("lab offline research through normal entry and export", async ({
+	page,
+	isMobile,
+}) => {
+	await page.goto("/");
+	const entry = page
+		.getByRole("button", { name: "特殊策略實驗室", exact: true })
+		.first();
+	if (isMobile) await entry.tap();
+	else await entry.click();
+	const root = page.locator(".labRoot");
+	await root.getByLabel("每側商品數").fill("1");
+	await root.getByText("商品範圍與離線匯入").click();
+	const file = root.locator("input[type=file]");
+	await file.setInputFiles({
+		name: "bad.json",
+		mimeType: "application/json",
+		buffer: Buffer.from("invalid"),
+	});
+	await root.getByText("開始回測").click();
+	await expect(root.getByRole("status")).toContainText("Error");
+	const t = Date.UTC(2026, 2, 1) / 3600000;
+	const bars = Array.from({ length: 770 }, (_, i) => [
+		t - 24 + i,
+		100,
+		100,
+		10,
+		100,
+		101,
+		99,
+		100,
+		0,
+		1,
+		100,
+	]);
+	await file.setInputFiles({
+		name: "fixture.json",
+		mimeType: "application/json",
+		buffer: Buffer.from(JSON.stringify({ AUSDT: bars, BUSDT: bars })),
+	});
+	await root.getByText("開始回測").click();
+	await expect(root.locator(".labReport")).toContainText("淨收益");
+	await expect(root.locator("h2 [data-up]")).toHaveCSS(
+		"writing-mode",
+		"horizontal-tb",
+	);
+	expect(
+		(await root.locator("h2 [data-up]").boundingBox())?.width,
+	).toBeGreaterThan(70);
+	await root.getByText(/排名證據/).click();
+	await expect(root.getByLabel("排名日期")).toBeVisible();
+	await root.getByText(/交易帳本/).click();
+	await expect(root.locator(".labTrade").first()).toContainText("建倉");
+	expect(
+		await root.evaluate((x) => x.scrollWidth <= x.clientWidth),
+	).toBeTruthy();
+	const download = page.waitForEvent("download");
+	await root.getByText("下載完整報告 JSON").click();
+	expect((await download).suggestedFilename()).toContain("fade");
+});

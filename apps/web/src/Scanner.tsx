@@ -1,3 +1,4 @@
+import Lab from "./Lab";
 import {
 	Board,
 	Distance,
@@ -249,6 +250,7 @@ export default function Scanner({
 				</span>
 				<ArrowRight />
 			</button>
+			<Lab web={Boolean(release)} />
 			{open &&
 				createPortal(
 					<div

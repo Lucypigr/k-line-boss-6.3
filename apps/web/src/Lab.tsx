@@ -1,0 +1,567 @@
+import { ArrowRight, FlaskConical, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { defaults, names, type Plan, type Result } from "./cross";
+import "./lab.css";
+type Output = {
+	report: Result;
+	list: {
+		kind: Plan["kind"];
+		net?: number;
+		dd: number;
+		trades: number;
+		error?: string;
+	}[];
+	coverage: [string, number][];
+	source: string;
+};
+const fmt = (v: number | null) =>
+	v === null || !Number.isFinite(v)
+		? "N/A"
+		: v.toLocaleString("en-US", {
+				minimumFractionDigits: 2,
+				maximumFractionDigits: 2,
+			});
+const pct = (v: number) => fmt(v * 100) + "%";
+function download(data: Output) {
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(
+		new Blob([JSON.stringify(data)], { type: "application/json" }),
+	);
+	a.download =
+		"QuantLab-" + data.report.p.kind + "-" + data.report.p.start + ".json";
+	a.click();
+	setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function Report({ data }: { data: Output }) {
+	const { report: r, coverage, list, source } = data;
+	const [d, choose] = useState(0),
+		[page, turn] = useState(0);
+	const v = r.curve.map((x) => x.value),
+		low = Math.min(...v),
+		high = Math.max(...v);
+	const points = v
+		.map((y, i) =>
+			[
+				(i * 600) / (v.length - 1),
+				144 - ((y - low) / (high - low || 1)) * 138,
+			].join(","),
+		)
+		.join(" ");
+	const dec = r.decisions[d];
+	const months = Object.entries(r.months),
+		max = Math.max(...months.map((x) => Math.abs(x[1])), 0.0001);
+	return (
+		<section className="scanCard labReport">
+			<small>
+				{names[r.p.kind]} · {r.p.start} — {r.p.end}
+			</small>
+			<h2>
+				淨收益 <b data-up={r.net >= 0}>{fmt(r.net)} USDT</b>
+			</h2>
+			<div className="labLine">
+				<b>{pct(r.net / r.p.capital)}</b>
+				<span>期末 {fmt(r.cash)}</span>
+			</div>
+			<svg aria-label="資金曲線" viewBox="0 0 600 155" width="100%">
+				<defs>
+					<linearGradient id="labfill" x2="0" y2="1">
+						<stop stopColor="#62e6c5" stopOpacity=".25" />
+						<stop offset="1" stopColor="#62e6c5" stopOpacity="0" />
+					</linearGradient>
+				</defs>
+				{[6, 75, 144].map((y) => (
+					<path key={y} d={`M0 ${y} H600`} stroke="#284052" />
+				))}
+				<polygon points={"0,155 " + points + " 600,155"} fill="url(#labfill)" />
+				<polyline
+					points={points}
+					stroke="#62e6c5"
+					strokeWidth="3"
+					fill="none"
+				/>
+			</svg>
+			<small>
+				每日權益 · {fmt(low)} — {fmt(high)} USDT
+			</small>
+			<div className="labMetrics">
+				{Object.entries({
+					初始資金: fmt(r.p.capital),
+					最大回撤: pct(r.dd),
+					毛損益: fmt(r.gross),
+					手續費: fmt(r.fees),
+					資金費淨額: fmt(r.funding),
+					滑價與取整: fmt(r.slippage),
+					平倉次數: r.trades,
+					勝率: pct(r.win),
+					Sharpe: fmt(r.sharpe),
+					強平: r.liquidations,
+					正收益月份: pct(
+						months.filter((x) => x[1] > 0).length / months.length,
+					),
+					分段後報酬: r.oos === null ? "未切分" : pct(r.oos),
+				}).map(([k, x]) => (
+					<div key={k}>
+						<small>{k}</small>
+						{x}
+					</div>
+				))}
+			</div>
+			<small>
+				{source} · {coverage.filter((x) => x[1]).length} / {coverage.length}{" "}
+				檔有資料 · 有限樣本，歷史結果不保證未來收益。
+				<br />1 倍逐倉簡化模型 · 規格為假設值 · 未核實完整歷史可交易資格。
+			</small>
+			{r.warnings.length > 0 && (
+				<details>
+					<summary>注意 · {r.warnings.length} 項缺額或拒單</summary>
+					{r.warnings.map((w) => (
+						<p key={w}>{w}</p>
+					))}
+				</details>
+			)}
+			<details open>
+				<summary>月度報酬</summary>
+				{months.map(([m, y]) => (
+					<div className="labLine" key={m}>
+						{m}
+						<i
+							style={{
+								width: (Math.abs(y) / max) * 40 + "%",
+								background: y < 0 ? "#fc9388" : "#62e6c5",
+							}}
+						/>
+						{pct(y)}
+					</div>
+				))}
+			</details>
+			{list.length > 0 && (
+				<details open>
+					<summary>同期間比較 · 依淨損益</summary>
+					<small>
+						相同本金與投入上限，現貨定投逐次投入，對沖分攤兩腿，實際曝險有別。
+					</small>
+					{[...list]
+						.sort((x, y) => (y.net ?? -Infinity) - (x.net ?? -Infinity))
+						.map((x) => (
+							<div className="labLine" key={x.kind}>
+								{names[x.kind]}
+								{x.error ? (
+									<small>{x.error}</small>
+								) : (
+									<b data-up={Number(x.net) >= 0}>{fmt(x.net ?? null)}</b>
+								)}
+							</div>
+						))}
+				</details>
+			)}
+			<details>
+				<summary>排名證據 · {r.decisions.length} 輪</summary>
+				<select
+					aria-label="排名日期"
+					value={d}
+					onChange={(e) => choose(+e.target.value)}
+				>
+					{r.decisions.map((x, i) => (
+						<option key={x.time} value={i}>
+							{x.time}
+						</option>
+					))}
+				</select>
+				<small>
+					預定成交 {dec.execution} 台灣 ·{" "}
+					{r.p.kind === "carry"
+						? "已知費率"
+						: r.p.kind === "random"
+							? "亂數分數"
+							: ["hold", "dca"].includes(r.p.kind)
+								? "代號順序"
+								: "區間漲跌"}
+				</small>
+				{dec.ranking.map((x, i) => (
+					<div className="labLine" key={x.s}>
+						{i + 1} · {x.s}
+						<b>
+							{x.side > 0
+								? r.p.kind === "carry"
+									? "對沖"
+									: "多"
+								: x.side < 0
+									? r.p.kind === "carry"
+										? "對沖"
+										: "空"
+									: ""}
+						</b>
+						{pct(x.score)}
+					</div>
+				))}
+			</details>
+			<details>
+				<summary>個別商品淨貢獻</summary>
+				{r.contribution.map(([s, n]) => (
+					<div className="labLine" key={s}>
+						{s}
+						<b data-up={n >= 0}>{fmt(n)}</b>
+					</div>
+				))}
+			</details>
+			<details>
+				<summary>交易帳本 · {r.log.length} 筆</summary>
+				<div className="labLine">
+					<button type="button" disabled={!page} onClick={() => turn(page - 1)}>
+						上頁
+					</button>
+					{page + 1} / {Math.ceil(r.log.length / 40)}
+					<button
+						type="button"
+						disabled={(page + 1) * 40 >= r.log.length}
+						onClick={() => turn(page + 1)}
+					>
+						下頁
+					</button>
+				</div>
+				{r.log.slice(page * 40, page * 40 + 40).map((x) => (
+					<div
+						className="labTrade"
+						key={x.time + x.event + x.s + x.q + x.pnl + x.price}
+					>
+						<small>
+							{x.time} · {x.event}
+						</small>
+						{x.s} · {x.q}{" "}
+						<small>
+							永續 {x.price} ／ 現貨 {x.spot} · 費 {fmt(x.fee)} · 損益{" "}
+							{fmt(x.pnl)}
+						</small>
+					</div>
+				))}
+			</details>
+			<button type="button" onClick={() => download(data)}>
+				下載完整報告 JSON
+			</button>
+		</section>
+	);
+}
+export default function Lab({ web }: { web: boolean }) {
+	const [open, show] = useState(location.hash === "#lab");
+	const [p, set] = useState<Plan>(() => {
+		try {
+			return {
+				...defaults,
+				...JSON.parse(localStorage.getItem("lab1") ?? "{}"),
+			};
+		} catch {
+			return defaults;
+		}
+	});
+	const [compare, all] = useState(false),
+		[file, attach] = useState<File>(),
+		[status, msg] = useState(""),
+		[out, save] = useState<Output>(),
+		[busy, run] = useState(false);
+	const worker = useRef<Worker | null>(null),
+		target = useRef<HTMLDivElement>(null);
+	useEffect(() => () => worker.current?.terminate(), []);
+	function stop() {
+		worker.current?.terminate();
+		run(false);
+		msg("已取消，已快取行情可重用");
+	}
+	function start() {
+		save(undefined);
+		run(true);
+		msg("準備行情…");
+		try {
+			localStorage.setItem("lab1", JSON.stringify(p));
+		} catch {}
+		if (!file && !web) {
+			msg("私有工作站保持同源隔離，請匯入行情包或使用 GitHub Pages。");
+			run(false);
+			return;
+		}
+		const w = new Worker(new URL("./lab.worker.ts", import.meta.url), {
+			type: "module",
+		});
+		worker.current = w;
+		w.onerror = () => {
+			msg("運算中斷，請縮小範圍或改用離線工具");
+			run(false);
+			w.terminate();
+		};
+		w.onmessage = ({ data }) => {
+			if (data.status) {
+				msg(data.status);
+				return;
+			}
+			run(false);
+			w.terminate();
+			msg(data.error ?? "完成 · 研究模擬");
+			if (data.report) {
+				save(data);
+				setTimeout(
+					() => target.current?.scrollIntoView({ block: "start" }),
+					50,
+				);
+			}
+		};
+		w.postMessage({ p, file, compare });
+	}
+	function field(key: keyof Plan, label: string, type = "number") {
+		return (
+			<label>
+				{label}
+				<input
+					type={type}
+					value={String(p[key])}
+					onChange={(e) =>
+						set({
+							...p,
+							[key]: type === "number" ? +e.target.value : e.target.value,
+						})
+					}
+				/>
+			</label>
+		);
+	}
+	return (
+		<>
+			<button
+				type="button"
+				className="scanEntry labEntry"
+				aria-label="特殊策略實驗室"
+				onClick={() => show(true)}
+			>
+				<FlaskConical />
+				<span>
+					<b>特殊策略實驗室</b>
+					<small>固定時間排名 · 多空組合回測</small>
+				</span>
+				<ArrowRight />
+			</button>
+			{open &&
+				createPortal(
+					<div
+						role="dialog"
+						aria-modal="true"
+						aria-label="特殊策略實驗室"
+						className="scanRoot labRoot"
+					>
+						<div className="scanWrap">
+							<div className="scanHead">
+								<FlaskConical />
+								<b>特殊策略實驗室</b>
+								<small>RESEARCH</small>
+								<button
+									type="button"
+									aria-label="關閉實驗室"
+									onClick={() => {
+										if (busy) stop();
+										show(false);
+									}}
+								>
+									<X />
+								</button>
+							</div>
+							<div className="scanIntro">
+								<small>01　排名　／　02　模擬　／　03　核對</small>
+								<h1>固定時間，重新選擇部位</h1>
+							</div>
+							<div className="scanSplit">
+								<div>
+									<fieldset className="scanCard" disabled={busy}>
+										{!web && (
+											<p>
+												私人工作站請匯入行情包，或
+												<a
+													href="https://lucypigr.github.io/k-line-boss-6.3/#lab"
+													rel="noreferrer"
+													target="_blank"
+												>
+													在公開版直接下載
+												</a>
+												。
+											</p>
+										)}
+										<label>
+											實驗策略
+											<select
+												value={p.kind}
+												onChange={(e) =>
+													set({ ...p, kind: e.target.value as Plan["kind"] })
+												}
+											>
+												{Object.entries(names).map(([k, n]) => (
+													<option key={k} value={k}>
+														{n}
+													</option>
+												))}
+											</select>
+										</label>
+										<div className="scanGrid">
+											{field("start", "開始日", "date")}
+											{field("end", "結束日・平倉", "date")}
+											{field("n", "每側商品數")}
+											{field("percent", "投入比例 %")}
+										</div>
+										<small>
+											台灣 {p.clock}:00 讀取前 {p.look}{" "}
+											小時已收盤行情，下一小時開盤模擬成交。本金{" "}
+											{fmt(p.capital)} USDT。
+										</small>
+										<details>
+											<summary>商品範圍與離線匯入</summary>
+											{file && (
+												<button
+													type="button"
+													onClick={(e) => {
+														attach(undefined);
+														const node =
+															e.currentTarget.parentElement?.querySelector(
+																"input",
+															);
+														if (node) node.value = "";
+													}}
+												>
+													移除行情包
+												</button>
+											)}
+											<label>
+												USDT 代號 · 空格或逗號分隔
+												<textarea
+													value={p.symbols}
+													onChange={(e) =>
+														set({ ...p, symbols: e.target.value })
+													}
+												/>
+											</label>
+											<label>
+												使用本機行情包內全部商品 {file?.name}
+												<input
+													type="file"
+													accept=".json"
+													onChange={(e) => attach(e.target.files?.[0])}
+												/>
+											</label>
+											<a href="https://github.com/Lucypigr/k-line-boss-6.3/blob/scan/market/docs/LAB.md">
+												離線下載與大型研究說明
+											</a>
+										</details>
+										<details>
+											<summary>專業參數與再平衡</summary>
+											<div className="scanGrid">
+												{field("capital", "本金 USDT")}
+												{field("clock", "台灣時 0–23")}
+												{field("look", "排名時數")}
+												{field("step", "再平衡間隔 h")}
+												{field("hold", "最長持有 h")}
+												{field("minVolume", "區間成交額下限")}
+											</div>
+											<label>
+												再平衡
+												<select
+													value={+p.retain}
+													onChange={(e) =>
+														set({ ...p, retain: !!+e.target.value })
+													}
+												>
+													<option value="0">全部平倉重開</option>
+													<option value="1">續持同方向，只換異動商品</option>
+												</select>
+											</label>
+											<label>
+												分配
+												<select
+													value={p.weight}
+													onChange={(e) =>
+														set({ ...p, weight: e.target.value })
+													}
+												>
+													<option value="equal">等權</option>
+													<option value="rank">排名倒數加權</option>
+													<option value="volume">成交額加權</option>
+												</select>
+											</label>
+											<small>
+												週／月依固定週或次月首日換倉。續持可展期。現貨基準按代號順序選取，定投分期，持有至結束。
+											</small>
+											<div className="scanGrid">
+												{field("fee", "永續費率 bp")}
+												{field("spotFee", "現貨費率 bp")}
+												{field("slip", "單邊滑價 bp")}
+												{field("maintenance", "維持保證金 %")}
+												{field("tick", "價格跳動")}
+												{field("lot", "數量步長")}
+												{field("min", "最小金額")}
+												{field("seed", "隨機種子")}
+											</div>
+											<label>
+												隨機方向
+												<select
+													value={+p.short}
+													onChange={(e) =>
+														set({ ...p, short: !!+e.target.value })
+													}
+												>
+													<option value="1">空</option>
+													<option value="0">多</option>
+												</select>
+											</label>
+											{field("split", "樣本外觀察起點（不代表未使用）", "date")}
+										</details>
+										<label>
+											<input
+												type="checkbox"
+												checked={compare}
+												onChange={(e) => all(e.target.checked)}
+											/>{" "}
+											同時比較 14 個範本
+										</label>
+									</fieldset>
+									<div className="scanActions">
+										<button
+											type="button"
+											disabled={busy}
+											onClick={() => {
+												set(defaults);
+												all(false);
+											}}
+										>
+											還原參數
+										</button>
+										<button
+											type="button"
+											className="scanRun"
+											onClick={busy ? stop : start}
+										>
+											{busy ? "取消運算" : "開始回測"}
+										</button>
+									</div>
+									<p role="status">{status}</p>
+								</div>
+								<div ref={target} style={{ scrollMarginTop: 74 }}>
+									{out ? (
+										<Report data={out} />
+									) : (
+										<section className="scanCard">
+											<small>BINANCE　／　USDT</small>
+											<h2>模擬前先確認</h2>
+											<p>
+												{file ? file.name : "指定商品清單"} ·
+												有限樣本，可能有存活者偏誤。逐小時篩選有資料的商品，不保證完整歷史放空資格。
+											</p>
+											<p>
+												永續採 1
+												倍逐倉簡化模型，依標記價格及歷史資金費計算。交易規格為研究假設，缺持倉行情停止估值。只做歷史研究，沒有下單功能。
+											</p>
+											<p>資料來自公開端點，若連線受限，可改用本機行情包。</p>
+										</section>
+									)}
+								</div>
+							</div>
+						</div>
+					</div>,
+					document.body,
+				)}
+		</>
+	);
+}

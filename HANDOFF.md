@@ -1,3 +1,7 @@
+# 特殊策略實驗室 · Lab 1 · 2026-12-24 台灣
+
+scan/market 由 03a327a 接續。平台 v0.9.1，#lab 與市場掃描器並列。14 個研究範本、整點多空模擬、費率對沖及本機批次比較。Pages 可直接讀公開資料，私人工作站離線匯入。詳見 docs/LAB.md 與 docs/VERIFICATION_LAB.md。有限樣本與簡化規格，禁止接真實帳戶，保留舊簽章和 M07 封存區間。公告以同 SHA 的 Actions 與線上 release.json 為準。
+
 # Scanner 3 · 智慧市場雷達 · 2026-12-24 台灣
 scan/market 從已發布的 00b4427 接續（含 45937f5），工作站 v0.9.1。#scan 首頁有市場雷達、策略觀察、交易管理和績效分析。預警獨立於回測，保留原 27 策略、跨週期與 23 種 K 棒。公開版無交易後端，私人帳本新增每日虧損鎖、單筆本金預算與曝險限制。見 docs/RADAR.md、docs/VERIFICATION_SCANNER.md。
 
