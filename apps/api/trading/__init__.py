@@ -13,6 +13,10 @@ def router(desk):
     def status():
         return desk.view()
 
+    @api.get("/paper-reports")
+    def reports():
+        return list(desk.store.paper_reports())
+
     @api.post("")
     def execute(c: Command):
         try:

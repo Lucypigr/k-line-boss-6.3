@@ -61,6 +61,7 @@ def scanner_router(root):
             stocks = [
                 dict(
                     symbol=m["symbol"],
+                    asset=m.get("asset"),
                     market=m["market"],
                     source=m["source"],
                     name=m["name"],

@@ -431,3 +431,55 @@ def test_automation_cannot_skip_simulation(desk, monkeypatch):
     assert desk.active
     run(desk, "select")
     assert not desk.active and not desk.venue.buys
+
+
+def test_daily_lock_survives_reconnect_and_recovery(desk, monkeypatch):
+    arm(desk, daily=1)
+    trade(desk)
+    desk.public.bid = "95"
+    with pytest.raises(Block, match="每日"):
+        run(desk, "refresh")
+    assert desk.b["daily"]["locked"] and desk.b["position"] == "0.5" and not desk.active
+    desk.public.bid = "99"
+    run(desk, "select", mode="PAPER")
+    with pytest.raises(Block, match="每日"):
+        run(desk, "arm")
+    assert len(desk.b["orders"]) == 1
+    now = time.time_ns()
+    monkeypatch.setattr(time, "time_ns", lambda: now + 86400 * 10**9)
+    run(desk, "arm")
+    assert not desk.b["daily"]["locked"] and desk.active
+    assert any("換日" in a["message"] for a in desk.b["alerts"])
+
+
+@pytest.mark.parametrize(
+    "kw,msg,qty", [({"principal": 50}, "風險", ".5"), ({"exposure": 1}, "曝險", "1")]
+)
+def test_extra_caps_block_before_order(desk, kw, msg, qty):
+    arm(desk, **kw)
+    with pytest.raises(Block, match=msg):
+        trade(desk, qty=qty)
+    assert not desk.b["orders"] and msg in desk.b["alerts"][-1]["message"]
+
+
+def test_round_performance_distinguishes_open_positions(desk):
+    arm(desk)
+    trade(desk)
+    assert desk.view()["performance"]["winRate"] is None
+    trade(desk, "SELL", price="99")
+    r = desk.view()["performance"]
+    assert r["net"] == pytest.approx(-0.5995) and r["drawdown"] == pytest.approx(
+        0.5995 / 10000
+    )
+    assert r["trades"] == 1 and r["winRate"] == 0 and r["payoff"] is None
+
+
+def test_paper_reports_do_not_expose_signed_books(desk):
+    arm(desk)
+    trade(desk)
+    trade(desk, "SELL", price="99")
+    desk.store.write("live:isolated-test", desk.b)
+    records = list(desk.store.paper_reports())
+    assert len(records) == 1
+    assert records[0]["performance"]["net"] == pytest.approx(-0.5995)
+    assert records[0]["fees"] == desk.b["fees"] and "orders" not in records[0]

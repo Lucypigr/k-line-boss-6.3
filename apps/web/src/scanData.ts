@@ -17,6 +17,8 @@ export type Asset = {
 	name?: string;
 	version?: number;
 	asset?: string;
+	industry?: string;
+	industrySource?: string;
 	star?: boolean;
 	volume?: number;
 };
@@ -46,7 +48,20 @@ export type RequestData = Asset & {
 	backtest?: boolean;
 	proof?: boolean;
 };
+export type Performance = {
+	trades: number;
+	net: number;
+	winRate: number | null;
+	drawdown: number | null;
+	payoff: number | null;
+	equity: number[];
+};
 export type Reading = {
+	pulse?: string | null;
+	volumeChange?: number | null;
+	proximity?: number | null;
+	equity?: number[];
+
 	panels: Panel[];
 	status: string;
 	reason?: string;
@@ -71,6 +86,13 @@ export type Reading = {
 		left: number | null;
 		right: number | null;
 		met: boolean | null;
+		target: number | null;
+		gap: number | null;
+		unit: string;
+		op: string;
+		high: number | null;
+		duration: number;
+		timing: string;
 	}[];
 	events: {
 		pattern_id: string;
@@ -84,7 +106,7 @@ export type Reading = {
 		invalidation_rule: string;
 		evidence_points: { time: number; price: number }[];
 	}[];
-	stats?: { total: number; drawdown: number; trades: number; fees: number };
+	stats?: Omit<Performance, "equity"> & { total: number; fees: number };
 };
 const cacheName = "QuantLab.scan.1";
 let db: Promise<IDBDatabase> | undefined;
@@ -115,16 +137,27 @@ export async function csv(text: string, market: Market) {
 		.replace(/^\uFEFF/, "")
 		.trim()
 		.split(/\r?\n/);
-	if (
-		lines.shift()?.toLowerCase() !==
-		"symbol,date,open,high,low,close,volume,asset"
-	)
+	const header = lines.shift()?.toLowerCase(),
+		expected = "symbol,date,open,high,low,close,volume,asset";
+	if (header !== expected && header !== expected + ",industry,source")
 		throw Error("請使用指定 CSV 欄位");
-	const groups = new Map<string, { asset: string; rows: Bar[] }>();
+	const groups = new Map<
+		string,
+		{ asset: string; industry?: string; industrySource?: string; rows: Bar[] }
+	>();
 	for (const line of lines) {
 		const [symbol, date, o, h, l, c, v, asset, ...extra] = line
 			.split(",")
 			.map((x) => x.trim());
+		const [industry, industrySource] = extra;
+		if (
+			header !== expected &&
+			(extra.length !== 2 ||
+				!industry ||
+				industry.length > 32 ||
+				!/^https:\/\/[^\s]{3,180}$/.test(industrySource))
+		)
+			throw Error("請提供產業及 https 來源網址");
 		const t = Date.parse(date) / 1000;
 		if (
 			!/^[A-Z0-9.-]{1,20}$/.test(symbol) ||
@@ -132,7 +165,7 @@ export async function csv(text: string, market: Market) {
 			!Number.isFinite(t) ||
 			new Date(t * 1000).toISOString().slice(0, 10) !== date ||
 			!["stock", "ETF"].includes(asset) ||
-			extra.length ||
+			(header === expected && extra.length > 0) ||
 			[o, h, l, c, v].some((x) => !x || !Number.isFinite(+x)) ||
 			+v < 0 ||
 			+l <= 0 ||
@@ -140,8 +173,18 @@ export async function csv(text: string, market: Market) {
 			+h < Math.max(+o, +c)
 		)
 			throw Error("CSV 日期、商品或價格異常");
-		const group = groups.get(symbol) ?? { asset, rows: [] as Bar[] };
-		if (group.asset !== asset || group.rows.length >= 5000)
+		const group = groups.get(symbol) ?? {
+			asset,
+			industry,
+			industrySource,
+			rows: [] as Bar[],
+		};
+		if (
+			group.industry !== industry ||
+			group.industrySource !== industrySource ||
+			group.asset !== asset ||
+			group.rows.length >= 5000
+		)
 			throw Error("商品類別混用或超過容量");
 		group.rows.push([t, o, h, l, c, v]);
 		groups.set(symbol, group);
@@ -164,8 +207,17 @@ export async function csv(text: string, market: Market) {
 			id,
 			[...rows.values()].sort((a, b) => a[0] - b[0]),
 		);
-		if (!list.some((x) => x.symbol === symbol))
-			list.push({ symbol, market, asset: g.asset, source: "eq-file" });
+		const found = list.find((x) => x.symbol === symbol);
+		const updated = {
+			symbol,
+			market,
+			asset: g.asset,
+			industry: g.industry,
+			industrySource: g.industrySource,
+			source: "eq-file",
+		};
+		if (found) Object.assign(found, updated);
+		else list.push(updated);
 	}
 	await storage(key, list);
 	return groups.size;

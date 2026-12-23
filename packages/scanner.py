@@ -138,7 +138,7 @@ def scan(p):
                     else times[data.index.get_loc(row["time"])]
                 )
 
-    signals, checks, ready, panels = evaluate_scan(
+    signals, checks, ready, panels, proximity = evaluate_scan(
         data, spec, reference, options, track, p.get("proof", False)
     )
     matched = bool(signals[-1] == 1)
@@ -165,7 +165,18 @@ def scan(p):
                 e["invalidated_at"] = e["confirmed_at"] + e["interval"]
     hits = [i for i, x in enumerate(signals) if x == 1]
     close = float(data.close.iloc[-1])
+    previous_volume = float(data.volume.iloc[-2])
+    pulse = None
+    if len(data) >= 21:
+        avg = float(data.close.iloc[-20:].mean())
+        old = float(data.close.iloc[-21:-1].mean())
+        pulse = "多頭" if close > avg > old else "空頭" if close < avg < old else "盤整"
     result = dict(
+        pulse=pulse,
+        proximity=None if stale else proximity,
+        volumeChange=float(data.volume.iloc[-1]) / previous_volume - 1
+        if previous_volume
+        else None,
         status=status,
         confirmed=times[-1],
         trigger=times[hits[-1]] if hits else None,
@@ -199,6 +210,7 @@ def scan(p):
         bt = simulate(data, signals, spec)
         result.update(
             stats=bt["stats"],
+            equity=bt["ledger"].equity.tolist(),
             cash=spec.cash,
             program=p["program"],
         )

@@ -197,3 +197,69 @@ test("compose from the first screen without opening advanced settings", async ({
 		true,
 	);
 });
+
+test("radar to proximity, industry members, performance and private risk gate", async ({
+	page,
+	isMobile,
+}) => {
+	test.setTimeout(80000);
+	const end = Date.UTC(2026, 1, 5, 15);
+	await page.clock.setFixedTime(end);
+	await page.route("**/api/scanner/quotes/**", async (route) => {
+		const url = new URL(route.request().url());
+		if (url.pathname.endsWith("time"))
+			return route.fulfill({ json: { serverTime: end } });
+		if (url.pathname.endsWith("24hr"))
+			return route.fulfill({
+				json: [{ symbol: "BTCUSDT", quoteVolume: "11111", count: 300 }],
+			});
+		return route.fulfill({
+			json: Array.from({ length: 300 }, (_, i) => [
+				end + (i - 300) * 3600000,
+				"100",
+				"100.5",
+				"99",
+				i === 299 ? "100.4" : "100",
+				i === 299 ? "200" : "100",
+			]),
+		});
+	});
+	await page.goto("/");
+	await page.getByRole("button", { name: "市場掃描器", exact: true }).click();
+	const root = page.locator(".scanRoot");
+	const hit = async (name: string) => {
+		const b = root.getByRole("button", { name, exact: true }).first();
+		if (isMobile) await b.tap();
+		else await b.click();
+	};
+	await root.getByLabel("指標或策略").selectOption({ label: "突破壓力線" });
+	await hit("策略觀察");
+	await hit("儲存目前觀察");
+	await hit("市場雷達");
+	await hit("開始掃描");
+	await expect(root.locator(".scanRow").first()).toContainText("接近觸發", {
+		timeout: 15000,
+	});
+	await expect(root.locator(".rb")).toContainText("100.00%");
+	await root.getByText(/族群強弱/).click();
+	await root.locator(".rbGroup").first().click();
+	await root.getByText("目前值、目標與失效條件").click();
+	await expect(root.locator(".rbCheck")).toContainText("100.5");
+	await hit("一鍵回測");
+	await expect(root.getByText(/事件式回測 ·/)).toBeVisible();
+	await hit("績效分析");
+	await expect(root.getByLabel("策略淨值走勢")).toBeVisible();
+	await expect
+		.poll(
+			async () => (await root.getByLabel("策略淨值走勢").boundingBox())?.width,
+		)
+		.toBeGreaterThan(230);
+	await page.reload();
+	await page.getByRole("button", { name: "市場掃描器", exact: true }).click();
+	await hit("績效分析");
+	await expect(root.getByText(/BTCUSDT · 1h/).first()).toBeVisible();
+	await hit("交易管理");
+	await hit("開啟私人交易中心");
+	await expect(page.getByText("RESEARCH · 未連接")).toBeVisible();
+	await expect(page.getByLabel("每日虧損上限")).toBeVisible();
+});

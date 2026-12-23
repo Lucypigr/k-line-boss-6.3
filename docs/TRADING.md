@@ -36,3 +36,6 @@
 |美股|[Alpaca v2 Paper](https://docs.alpaca.markets/us/docs/paper-trading)、[Basic 資料](https://docs.alpaca.markets/us/docs/about-market-data-api)、[費用揭露](https://alpaca.markets/disclosures)。模擬憑證及 paper-api.alpaca.markets 與正式帳戶分離。Basic 即時 IEX 涵蓋有限，不能假定具有完整 SIP。正式開戶受所在地與審核限制，仍須核對監管及其他費用。未啟用交易。|
 
 本次未購買服務。自行交易可能產生費用與損失。現有電腦與 SSH 可供私人監看，需電腦持續運作及可靠網路，無法保證免費全天候可用。
+
+## Scanner 3 · 智慧市場雷達 · 2026-12-24 台灣
+[每日鎖與風險定義](RADAR.md)。所有舊版交易限制保留。新增三項限制在啟用時記錄，採非預設值會綁定新條件，同設定模擬驗證仍必要，不能代用舊版證明。

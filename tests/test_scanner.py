@@ -378,3 +378,76 @@ def test_study_flat_and_unavailable():
             ]
             == "不相容"
         )
+
+
+def test_warning_distance_logical_groups_and_volume():
+    p = build(9)
+    p["rows"][-1][-1] = 150
+    a = timed(term("close"), "gt", 109)
+    b = timed(term("close"), "gt", 111)
+
+    def check(op, second=b):
+        return scan(with_rule(p, dict(op=op, children=[a, second])))
+
+    r = check("and")
+    assert r["proximity"] == pytest.approx(300 / 111) and r["volumeChange"] == 0.5
+    assert check("or")["proximity"] == pytest.approx(100 / 109)
+    assert check("and", timed(term("K棒", "看漲吞噬")))["proximity"] is None
+    assert check("or", dict(op="and", children=[b, a]))["proximity"] == pytest.approx(
+        100 / 109
+    )
+    assert scan(with_rule(p, timed(term("RSI"))))["proximity"] is None
+
+
+def test_warning_cross_requires_convergence_not_a_passed_event():
+    p = build(12)
+    q = with_rule(p, timed(term("close"), "up", 110.5))
+
+    def at(i):
+        return scan(q | dict(asof=T + i * 3600))
+
+    assert 0 < at(11)["proximity"] < 1
+    assert at(12)["status"] == "新觸發" and at(12)["proximity"] is None
+    p["rows"][-1][1:5] = [109, 110, 108, 109]
+    assert at(12)["proximity"] is None
+
+
+@pytest.mark.parametrize("key", ["SMA", "EMA", "MACD"])
+def test_warning_real_indicator_pair_and_late_candle(key):
+    p = build(90)
+    for i, r in enumerate(p["rows"]):
+        c = 300 - i**2 / 100 if i < 75 else 243.75 + (i - 75) * 2
+        r[1:5] = [c, c + 1, c - 1, c]
+    if key == "MACD":
+        left, right = term(key, "macd"), term(key, "signal")
+    else:
+        left, right = [term(key, params={"n": n}) for n in (5, 15)]
+    q = with_rule(p, timed(left, "up", right))
+    snapshots = [scan(q | dict(asof=T + i * 3600)) for i in range(74, 91)]
+    triggered = next(i for i, x in enumerate(snapshots) if x["status"] == "新觸發")
+    assert triggered > 0 and snapshots[triggered - 1]["proximity"] is not None
+    assert (
+        snapshots[triggered]["proximity"] is None
+        and snapshots[triggered + 1]["status"] == "已失效"
+    )
+
+
+def test_rsi_alert_distance_in_points():
+    p = build(100)
+    current = scan(with_rule(p, timed(term("RSI"))))["value"]
+    result = scan(with_rule(p, timed(term("RSI"), "gt", current + 0.8)))
+    assert (
+        result["proximity"] == pytest.approx(0.8)
+        and result["checks"][0]["unit"] == "點"
+    )
+
+
+def test_macd_equal_lines_before_jump_are_not_convergence():
+    p = build(77)
+    for i, r in enumerate(p["rows"]):
+        c = 300 - i if i < 75 else 225 + (i - 75) * 2
+        r[1:5] = [c, c + 1, c - 1, c]
+    q = with_rule(p, timed(term("MACD", "macd"), "up", term("MACD", "signal")))
+    flat = scan(q | dict(asof=T + 76 * 3600))
+    assert flat["checks"][0]["left"] == flat["checks"][0]["right"]
+    assert flat["proximity"] is None and scan(q)["status"] == "新觸發"

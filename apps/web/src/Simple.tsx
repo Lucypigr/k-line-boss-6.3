@@ -775,7 +775,7 @@ export default function Simple({
 											<p>從一個商品開始，看看策略在不同市況下的表現。</p>
 										</div>
 									</div>
-									<Scanner />
+									<Scanner validate={()=>pro(4,undefined,true)} trade={()=>tab(3)} />
 									<div className="columns91">
 										<div>
 											{picker}

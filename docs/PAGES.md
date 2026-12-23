@@ -18,3 +18,6 @@ scan/market 接續 trading/spot f82dbfa。操作與驗收見 docs/SCANNER.md、d
 
 ## Scanner 2 · 2026-12-23 台灣
 基準 273b99c。參閱 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md 及 ADR 0014。跨週期與型態的運算限 packages/scan_rules.py 與掃描入口。先驗兩組範例、保存與重播，再核對同 SHA 的跨平台驗收及公開產物。
+
+## Scanner 3 · 智慧市場雷達 · 2026-12-24 台灣
+公開 #scan 支援預警、族群與最近 30 份回測績效。交易管理只揭露能力限制。運算使用本機瀏覽器，非全天排程。

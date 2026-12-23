@@ -50,3 +50,7 @@ scan/market 接續 trading/spot f82dbfa。操作與驗收見 docs/SCANNER.md、d
 
 ## Scanner 3 · 2026-12-23 台灣
 scan/market 由 45937f5 接續，平台 v0.9.1。首頁直接選全部符合或任一符合並新增條件。新增趨勢線、支撐壓力、VWMA、CMO、ER、Vortex 和 12 種 K 線型態。見 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md。沿用掃描專用擴充與交易隔離，保留既有範本序號和快照。發布核對 release.json 與同版兩平台 Actions。
+
+## Scanner 3 · 智慧市場雷達 · 2026-12-24 台灣
+scan/market 從已發布的 00b4427 接續（含 45937f5），工作站 v0.9.1。#scan 首頁有市場雷達、策略觀察、交易管理和績效分析。預警獨立於回測，保留原 27 策略、跨週期與 23 種 K 棒。公開版無交易後端，私人帳本新增每日虧損鎖、單筆本金預算與曝險限制。見 docs/RADAR.md、docs/VERIFICATION_SCANNER.md。
+跨平台測試使用隔離帳本，禁止向交易所送單。保留原帳本識別與安全閘門。Pages 僅發布同一 SHA 經雙平台驗收及公開檔案檢查的產物。

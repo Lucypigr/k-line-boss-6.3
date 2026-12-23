@@ -436,7 +436,7 @@ function App() {
 						</Suspense>
 					) : page === 0 ? (
 						<>
-							<Scanner />
+							<Scanner validate={()=>{verify(true);nav(4)}} trade={()=>go(7)} />
 							<div className="hero">
 								<Terrain />
 								<div className="intro">

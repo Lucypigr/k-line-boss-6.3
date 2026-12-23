@@ -1,3 +1,5 @@
+import { Curve } from "./Curve";
+import type { Performance } from "./scanData";
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck, Radio, OctagonPause } from "lucide-react";
 import "./trading.css";
@@ -23,7 +25,11 @@ type Data = {
 	checked: number;
 	assets: Record<string, { free: string; locked: string }>;
 	choices: { id: string; name: string; symbol: string; frame: string }[];
+	performance: Performance | null;
 	config: {
+		daily: number;
+		exposure: number;
+		principal: number;
 		symbol: string;
 		frame: string;
 		strategy: string;
@@ -35,6 +41,9 @@ type Data = {
 	quote: Record<string, string>;
 	marks: Record<string, string>;
 	book: null | {
+		cost: string;
+		fees: Record<string, string>;
+		daily: { limit: number; pnl: string; locked: boolean };
 		cash: string;
 		position: string;
 		realized: string;
@@ -72,6 +81,68 @@ const fmt = (x: string) =>
 	Number(x).toLocaleString("zh-TW", { maximumFractionDigits: 8 });
 const when = (x: number) =>
 	new Date(x).toLocaleString("zh-TW", { hour12: false });
+function PaperHistory() {
+	const [rows, update] =
+			useState<
+				{
+					symbol: string;
+					strategy: string;
+					identity: string;
+					fees: Record<string, string>;
+					position: string;
+					performance: Performance | null;
+				}[]
+			>(),
+		[error, fail] = useState(false);
+	return (
+		<details
+			className="spotBox"
+			onToggle={async (e) => {
+				if (!e.currentTarget.open) return;
+				try {
+					fail(false);
+					const r = await fetch("/api/trading/paper-reports");
+					if (!r.ok) throw Error();
+					update(await r.json());
+				} catch {
+					fail(true);
+				}
+			}}
+		>
+			<summary>各策略模擬紀錄 · 獨立帳本</summary>
+			{error ? (
+				<p>暫時無法讀取帳本</p>
+			) : !rows ? (
+				<p>載入中</p>
+			) : !rows.length ? (
+				<p>尚無本機模擬成交。</p>
+			) : (
+				rows.map((row) => (
+					<details key={row.identity}>
+						<summary>
+							{row.symbol} · {row.strategy || "人工"} ·{" "}
+							{row.identity.slice(0, 8)}
+						</summary>
+						{row.performance ? (
+							<Curve stats={row.performance} />
+						) : (
+							<p>舊帳本欠缺平倉累計資料</p>
+						)}
+						<small>
+							持倉 {row.position} · 累計費用{" "}
+							{Object.entries(row.fees)
+								.map(([k, v]) => [fmt(v), k].join(" "))
+								.join(" / ") || "—"}
+						</small>
+					</details>
+				))
+			)}
+			<p>
+				按完整平倉後的已實現淨值計算，不含未平倉損益。費用包含未平倉交易。實盤須從私人專用帳戶核對。
+			</p>
+		</details>
+	);
+}
 export default function Trading() {
 	const [d, set] = useState<Data>(),
 		[error, warn] = useState(""),
@@ -80,7 +151,14 @@ export default function Trading() {
 		[symbol, pick] = useState("BTCUSDT"),
 		[frame, period] = useState("1m"),
 		[strategy, choose] = useState("");
-	const [risk, limit] = useState({ cap: 100, position: 500, loss: 50 });
+	const [risk, limit] = useState({
+		cap: 100,
+		position: 500,
+		loss: 50,
+		daily: 50,
+		exposure: 100,
+		principal: 100500,
+	});
 	const [side, direction] = useState("BUY"),
 		[qty, size] = useState(""),
 		[price, at] = useState(""),
@@ -195,6 +273,7 @@ export default function Trading() {
 			</div>
 			{error && <p role="alert">{error}</p>}
 			{d?.warning && <p role="alert">{d.warning}</p>}
+			{d && !b && <PaperHistory />}
 			{d && !b && (
 				<div className="spotBox">
 					<h3>
@@ -269,9 +348,27 @@ export default function Trading() {
 								))}
 							</select>
 						</label>
-						{(["cap", "position", "loss"] as const).map((k, i) => (
+						{(
+							[
+								"cap",
+								"position",
+								"loss",
+								"daily",
+								"exposure",
+								"principal",
+							] as const
+						).map((k, i) => (
 							<label key={k}>
-								{["單筆上限", "持倉上限", "最大損失"][i]}
+								{
+									[
+										"單筆上限",
+										"持倉上限",
+										"最大損失",
+										"每日虧損上限",
+										"總曝險上限 %",
+										"單筆風險預算",
+									][i]
+								}
 								<input
 									type="number"
 									min="1"
@@ -285,7 +382,8 @@ export default function Trading() {
 						))}
 					</div>
 					<p>
-						限額以報價幣計。模擬帳戶每組獨立起始 10,000，成交費率
+						現貨無槓桿，保證金不適用。總曝險以獨立帳本淨值百分比計。單筆風險按買入本金加
+						0.5% 緩衝。其餘限額以報價幣計。模擬帳戶每組獨立起始 10,000，成交費率
 						0.1%。自動實盤須通過統計驗證、提名、同設定模擬平倉及本機授權。
 					</p>
 					<button
@@ -319,20 +417,56 @@ export default function Trading() {
 								["現金", b.cash],
 								[q.base, b.position],
 								["部位 %", m.weight],
+								["持倉成本", b.cost],
+								[
+									"平均成本",
+									Number(b.position)
+										? String(Number(b.cost) / Number(b.position))
+										: "—",
+								],
+								["當日損益", b.daily.pnl],
 								["總損益", m.pnl],
 								["已實現", b.realized],
 								["浮動損益", m.unrealized],
 							].map(([k, v]) => (
 								<div key={k}>
 									<small>{k}</small>
-									<strong>{fmt(v)}</strong>
+									<strong>{v === "—" ? v : fmt(v)}</strong>
 								</div>
 							))}
 						</div>
 						<p>
+							UTC 日損限額 {b.daily.limit} ·{" "}
+							{b.daily.locked ? "已鎖定" : "依觀測損益"} · 曝險上限{" "}
+							{d.config.exposure}% · 單筆風險預算 {d.config.principal}
+							。現貨帳戶無保證金。
+							<br />
+							費用{" "}
+							{Object.entries(b.fees)
+								.map(([asset, v]) => `${fmt(v)} ${asset}`)
+								.join(" / ") || "尚無成交"}
+							<br />
 							深度快照 {when(Number(q.at))} ·
 							只計本交易對。離開即停止，停機不平倉。更改設定請先中斷連接。
 						</p>
+						<details>
+							<summary>
+								{live
+									? "實盤"
+									: d.profile === "TESTNET"
+										? "測試網"
+										: "本機模擬"}{" "}
+								· {d.config.strategy || "人工"} 績效
+							</summary>
+							{d.performance ? (
+								<Curve stats={d.performance} />
+							) : (
+								<p>舊帳本缺少完整平倉紀錄</p>
+							)}
+							<small>
+								按完整平倉的已實現淨值計算。未平倉損益另列，無法推算盤中回撤。
+							</small>
+						</details>
 						{d.signed && (
 							<details>
 								<summary>帳戶各幣餘額 · {when(d.checked)}</summary>

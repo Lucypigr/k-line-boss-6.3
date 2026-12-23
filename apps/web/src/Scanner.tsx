@@ -1,3 +1,11 @@
+import {
+	Board,
+	Distance,
+	groupOf,
+	current,
+	Reports,
+	type Report,
+} from "./RadarBoard";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Radar, ArrowRight, X, Star, Radio } from "lucide-react";
@@ -39,6 +47,7 @@ const time = (t: number) =>
 const series = [
 	"新觸發",
 	"持續成立",
+	"接近觸發",
 	"已失效",
 	"未符合",
 	"過期",
@@ -122,6 +131,32 @@ function presets(c: Catalog): Template[] {
 		],
 	);
 	list.push(...moreRules(c.meta).filter(([name]) => name !== "看漲吞噬"));
+	list.push(
+		[
+			"順勢突破 · 站上壓力線",
+			{
+				op: "and",
+				children: [
+					rule(t("close"), "up", t("Levels", "壓力")),
+					rule(
+						t("EMA", "value", { n: 20 }),
+						"gt",
+						t("EMA", "value", { n: 60 }),
+					),
+				],
+			},
+		],
+		[
+			"回檔反轉 · RSI 回升",
+			{
+				op: "and",
+				children: [
+					rule(t("RSI"), "up", 30),
+					rule(t("close"), "gt", t("EMA", "value", { n: 60 })),
+				],
+			},
+		],
+	);
 	return list.map(([name, entry], i) => ({
 		key: `preset${i}`,
 		program: {
@@ -139,6 +174,7 @@ function presets(c: Catalog): Template[] {
 	}));
 }
 type Plan = {
+	warnAt?: number;
 	market: Market;
 	frame: string;
 	scope: string;
@@ -179,7 +215,15 @@ function write(name: string, x: unknown) {
 function label(e: unknown) {
 	return e instanceof Error ? e.message : String(e);
 }
-export default function Scanner({ release }: { release?: Catalog }) {
+export default function Scanner({
+	release,
+	trade,
+	validate,
+}: {
+	release?: Catalog;
+	trade?: () => void;
+	validate?: () => void;
+}) {
 	const [open, show] = useState(location.hash === "#scan");
 	const [catalog, set] = useState<Catalog | undefined>(release),
 		[error, warn] = useState("");
@@ -227,7 +271,26 @@ export default function Scanner({ release }: { release?: Catalog }) {
 								</button>
 							</div>
 							{catalog ? (
-								<Console catalog={catalog} web={!!release} />
+								<Console
+									catalog={catalog}
+									validate={
+										validate
+											? () => {
+													show(false);
+													validate();
+												}
+											: undefined
+									}
+									web={!!release}
+									trade={
+										trade
+											? () => {
+													show(false);
+													trade();
+												}
+											: undefined
+									}
+								/>
 							) : (
 								error || "讀取策略…"
 							)}
@@ -238,7 +301,22 @@ export default function Scanner({ release }: { release?: Catalog }) {
 		</>
 	);
 }
-function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
+function Console({
+	catalog,
+	web,
+	trade,
+	validate,
+}: {
+	catalog: Catalog;
+	web: boolean;
+	trade?: () => void;
+	validate?: () => void;
+}) {
+	const [tab, setTab] = useState("市場雷達"),
+		[totalPool, setPool] = useState(0),
+		[sector, setSector] = useState(""),
+		[reports, storeReports] = useState<Report[]>(() => read("performance", []));
+	const limit = (v: Plan) => v.warnAt ?? 1;
 	const [archive, storeArchive] = useState<{ key: string; title: string }[]>(
 		() => read("archives2", []),
 	);
@@ -284,6 +362,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 		}>(),
 		[consent, allow] = useState(false),
 		[title, name] = useState("");
+	const output = useRef<HTMLElement>(null);
 	const ctl = useRef<AbortController | null>(null),
 		engine = useRef(new Analyzer()),
 		snap = useRef(new Map<string, RequestData>()),
@@ -315,6 +394,8 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 			}
 		}
 		config(next);
+		setSector("");
+		setPool(0);
 		results([]);
 		select(undefined);
 		count([0, 0]);
@@ -457,7 +538,8 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 				pool = pool.filter(
 					(x) => x.source === "unavailable" || (x.volume ?? 0) >= p.min,
 				);
-			const total = pool.length;
+			const total = new Set(pool.map((a) => a.symbol)).size;
+			setPool(total);
 			if (p.scope === "top") pool = pool.slice(0, p.limit);
 			if (!pool.length)
 				throw Error(
@@ -488,7 +570,9 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 				);
 			}
 			const logs = read<Log[]>("history", []),
-				seen = read<Record<string, { on: boolean; at: number }>>("seen", {});
+				seen = read<
+					Record<string, { on: boolean; at: number; near?: boolean }>
+				>("seen", {});
 			const signature = Array.from(
 				new Uint8Array(
 					await crypto.subtle.digest(
@@ -498,6 +582,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 								p.frame,
 								p.template,
 								p.bars,
+								limit(p),
 								peer ? benchmark : "",
 							]),
 						),
@@ -554,17 +639,25 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 							Date.now() / 1000 >= result.confirmed + seconds[p.frame]
 						)
 							row.status = "過期";
+						if (
+							row.status === "未符合" &&
+							limit(p) > 0 &&
+							row.proximity != null &&
+							row.proximity <= limit(p)
+						)
+							row.status = "接近觸發";
 						const key = `${signature}:${id}`;
 						const previous = seen[key];
 						if (
 							series.indexOf(row.status) >= 0 &&
-							series.indexOf(row.status) < 4 &&
+							series.indexOf(row.status) < 5 &&
 							(!previous || previous.at < result.confirmed)
 						) {
 							if (previous?.on && !result.matched) row.status = "已失效";
 							if (
 								(result.matched &&
 									(!previous?.on || row.status === "新觸發")) ||
+								(row.status === "接近觸發" && !previous?.near) ||
 								row.status === "已失效"
 							) {
 								const event = {
@@ -580,7 +673,11 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 								logs.unshift(event);
 								notifications.push(`${asset.symbol} ${row.status}`);
 							}
-							seen[key] = { on: result.matched, at: result.confirmed };
+							seen[key] = {
+								near: row.status === "接近觸發",
+								on: result.matched,
+								at: result.confirmed,
+							};
 						}
 						if (records.length < 50) snap.current.set(id, data);
 						else await storage(`last:${id}`, data);
@@ -627,7 +724,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 			results((old) =>
 				old.map((x) =>
 					x.confirmed &&
-					series.indexOf(x.status) < 4 &&
+					series.indexOf(x.status) < 5 &&
 					x.confirmed + seconds[p.frame] <= now
 						? { ...x, status: "過期" }
 						: x,
@@ -662,6 +759,31 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 			);
 			if (!bt || (backtest && !bt.stats) || bt.hash !== row.hash)
 				throw Error(bt?.reason ?? "行情或策略版本不一致");
+			if (bt.stats && bt.equity) {
+				const report: Report = {
+					hash: bt.hash,
+					symbol: row.asset.symbol,
+					market: p.market,
+					frame: p.frame,
+					name: program.name,
+					rule:
+						summary(program.entry) +
+						(program.filters ? ` AND ${summary(program.filters)}` : ""),
+					end: bt.confirmed,
+					stats: bt.stats,
+					equity: [bt.cash, ...bt.equity],
+				};
+				const next = [
+					report,
+					...reports.filter((x) => x.hash !== bt.hash),
+				].slice(0, 30);
+				storeReports(next);
+				try {
+					write("performance", next);
+				} catch {
+					warn("儲存空間不足，本次績效僅保留至關頁");
+				}
+			}
 			select({ data, row, bt });
 		} catch (e) {
 			if (!controller.signal.aborted) warn(label(e));
@@ -671,19 +793,24 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 		}
 	}
 	const sorted = rows
+		.filter((x) => !sector || (current(x) && groupOf(x.asset)[0] === sector))
 		.filter(
 			(x) =>
 				!filter ||
 				x.status === filter ||
+				(current(x) && x.pulse === filter) ||
+				(current(x) && filter === "已觸發" && x.matched) ||
 				(filter === "符合" && series.indexOf(x.status) < 2),
 		)
 		.sort((a, b) =>
-			sort === "status"
-				? series.indexOf(a.status) - series.indexOf(b.status)
-				: sort === "symbol"
-					? a.asset.symbol.localeCompare(b.asset.symbol)
-					: Number(b[sort as "price"] ?? -Infinity) -
-						Number(a[sort as "price"] ?? -Infinity),
+			sort === "near"
+				? (a.proximity ?? Infinity) - (b.proximity ?? Infinity)
+				: sort === "status"
+					? series.indexOf(a.status) - series.indexOf(b.status)
+					: sort === "symbol"
+						? a.asset.symbol.localeCompare(b.asset.symbol)
+						: Number(b[sort as "price"] ?? -Infinity) -
+							Number(a[sort as "price"] ?? -Infinity),
 		);
 	async function retain() {
 		if (!selected) return;
@@ -733,676 +860,824 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 	];
 	return (
 		<>
-			<header className="scanIntro">
-				<small>SCANNER 03　 /　 已收盤訊號</small>
-				<h1>先選條件，再找商品</h1>
-				<p>
-					只供研究，訊號不會送單。
-					{web ? "資料與條件留在此瀏覽器。" : "沿用本機策略與市場資料庫。"}
-				</p>
-			</header>
-			<div className="scanSplit">
-				<div>
-					<fieldset className="scanCard" disabled={optionsDisabled}>
+			<div className="rbNav">
+				{["市場雷達", "策略觀察", "交易管理", "績效分析"].map((k) => (
+					<button
+						key={k}
+						type="button"
+						aria-pressed={tab === k}
+						disabled={busy}
+						onClick={() => {
+							setTab(k);
+							if (k === "交易管理" || k === "績效分析") monitor(0);
+						}}
+					>
+						{k}
+					</button>
+				))}
+			</div>
+			{tab === "交易管理" && (
+				<section className="scanCard">
+					<h2>現貨交易管理</h2>
+					<p>
+						{web
+							? "公開 Pages 僅供研究，不讀取帳戶。請在私人工作站開啟交易管理。"
+							: "請在私人交易中心核對委託、持倉、手續費與風險上限。"}
+					</p>
+					{trade && (
+						<button className="scanRun" type="button" onClick={trade}>
+							開啟私人交易中心
+						</button>
+					)}
+					<h3>保證金 · 不適用</h3>
+					<p>
+						現貨不借款。已使用、可用、初始及維持保證金均無有效資料。未提供期貨、融資與放空。
+					</p>
+				</section>
+			)}
+			{tab === "績效分析" && (
+				<>
+					{validate && (
 						<div className="scanGrid">
-							<label>
-								市場
-								<select
-									value={p.market}
-									onChange={(e) => {
-										const market = e.target.value as Market;
-										change({
-											market,
-											scope: market === "CRYPTO" ? "top" : "all",
-											frame: market === "CRYPTO" ? "1h" : "1d",
-											symbols: {
-												CRYPTO: "BTCUSDT, ETHUSDT",
-												TW: "2330, 0050",
-												US: "IBM",
-											}[market],
-											min: 0,
-										});
-									}}
-								>
-									{Object.entries(markets).map(([k, v]) => (
-										<option value={k} key={k}>
-											{v}
-										</option>
-									))}
-								</select>
-							</label>
-							<label>
-								掃描週期
-								<select
-									disabled={p.market !== "CRYPTO"}
-									value={p.frame}
-									onChange={(e) => change({ frame: e.target.value })}
-								>
-									{Object.keys(seconds).map((k) => (
-										<option key={k}>{k}</option>
-									))}
-								</select>
-							</label>
+							<button type="button" onClick={validate}>
+								樣本外驗證
+							</button>
+							<button type="button" onClick={trade}>
+								模擬與實盤帳本
+							</button>
 						</div>
-						<label>
-							指標或策略 · 切換會取代目前組合
-							<select
-								value={p.template.key}
-								onChange={(e) => {
-									const template = templates.find(
-										(x) => x.key === e.target.value,
-									);
-									if (template)
-										change({
-											template,
-											frame:
-												template.key === "preset6" && p.market === "CRYPTO"
-													? "4h"
-													: p.market === "CRYPTO"
-														? template.key === "preset14" ||
-															template.key === "preset15"
-															? "15m"
-															: (template.settings?.frame ?? p.frame)
-														: "1d",
-										});
-								}}
+					)}
+					<Reports items={reports} />
+				</>
+			)}
+			{tab === "策略觀察" && (
+				<section className="scanCard">
+					<h2>策略觀察</h2>
+					<p>
+						選擇已儲存條件，或在下方組合新規則。定期掃描只在前景運作，不會送單。
+					</p>
+					<div className="scanTags">
+						{saved.map((v, i) => (
+							<button
+								key={JSON.stringify([v.title, i])}
+								type="button"
+								disabled={optionsDisabled}
+								onClick={() => change(v.config)}
 							>
-								{groups.map(
-									(group, i) =>
-										group.length > 0 && (
-											<optgroup
-												key={group[0].key}
-												label={["常用條件", "策略範本", "我的策略"][i]}
-											>
-												{group.map((x) => (
-													<option key={x.key} value={x.key}>
-														{x.program.name}
-														{i === 2 ? ` · ${x.key}` : ""}
-													</option>
-												))}
-											</optgroup>
-										),
-								)}
-							</select>
-						</label>
-						{peer && (
-							<label>
-								基準交易對（限現貨）
-								<input
-									value={benchmark}
-									onChange={(e) =>
-										change({ reference: e.target.value.toUpperCase() })
-									}
-								/>
-							</label>
-						)}
-						<div className="scanRule">
-							{summary(program.entry)}
-							{program.filters && ` AND ${summary(program.filters)}`}
-						</div>
-						<Builder
-							all={catalog.meta}
-							frame={p.frame}
-							stock={p.market !== "CRYPTO"}
-							templates={templates}
-							value={program.entry}
-							put={(entry) => edit({ entry })}
-						>
-							{program.filters && (
-								<details>
-									<summary>策略過濾</summary>
-									<Builder
-										all={catalog.meta}
-										stock={p.market !== "CRYPTO"}
-										templates={templates}
-										frame={p.frame}
-										value={program.filters}
-										put={(filters) => edit({ filters })}
-									/>
-								</details>
-							)}
-							{p.template.key.startsWith("preset") ? (
-								<p>常用條件不成立時出場，資料不足時不判定。</p>
-							) : (
-								<details>
-									<summary>出場條件</summary>
-									<Builder
-										all={catalog.meta}
-										stock={p.market !== "CRYPTO"}
-										templates={templates}
-										frame={p.frame}
-										value={program.exit}
-										put={(exit) => edit({ exit })}
-									/>
-								</details>
-							)}
-						</Builder>
-						<label>
-							商品範圍
-							<select
-								value={p.scope}
-								onChange={(e) => change({ scope: e.target.value })}
-							>
-								{p.market === "CRYPTO" && (
-									<option value="top">
-										成交額前 {p.limit} 檔 · {p.quote || "全部報價幣"}
-									</option>
-								)}
-								<option value="all">
-									全部可取得商品 {p.market === "CRYPTO" && p.quote}
-								</option>
-								<option value="watch">我的自選</option>
-								<option value="custom">自訂商品</option>
-							</select>
-						</label>
-						{p.scope === "custom" && (
-							<label>
-								商品代號（逗號分隔）
-								<input
-									value={p.symbols}
-									onChange={(e) => change({ symbols: e.target.value })}
-								/>
-							</label>
-						)}
-						{p.market !== "CRYPTO" && (
-							<details open>
-								<summary>授權日線 · 匯入或更新</summary>
-								<p>
-									{web
-										? "使用本裝置 CSV。"
-										: "讀取本機股票主檔中的日線，亦可匯入 CSV。"}
-									日期使用 2024–2026 交易日，原價、股數，類別 stock 或
-									ETF。相同日期更新快取。
-								</p>
-								<code>symbol,date,open,high,low,close,volume,asset</code>
-								<label>
-									<input
-										type="checkbox"
-										checked={consent}
-										onChange={(e) => allow(e.target.checked)}
-									/>{" "}
-									我有權在此研究使用這些行情
-								</label>
-								<input
-									type="file"
-									accept=".csv,text/csv"
-									disabled={!consent}
-									aria-label="匯入股票日線"
-									onChange={async (e) => {
-										const file = e.target.files?.[0];
-										if (!file) return;
-										try {
-											if (file.size > 12000000) throw Error("CSV 限 12 MB");
-											const n = await csv(await file.text(), p.market);
-											change({});
-											note(`已更新 ${n} 檔日線`);
-										} catch (err) {
-											warn(label(err));
-										}
-									}}
-								/>
-								<p>
-									資料缺少公司行為時，只供價格研究。台股以新台幣、美股以美元各自計算。
-								</p>
-							</details>
-						)}
-						<details>
-							<summary>流動性與資料範圍</summary>
-							{p.market === "CRYPTO" && (
-								<>
-									{(p.scope === "top" || p.scope === "all") && (
-										<label>
-											報價幣
-											<select
-												value={p.quote}
-												onChange={(e) => change({ quote: e.target.value })}
-											>
-												{["USDT", "USDC", "BTC", "ETH", "BNB", ""].map((k) => (
-													<option key={k} value={k}>
-														{k || "全部 · 不折算幣別"}
-													</option>
-												))}
-											</select>
-										</label>
-									)}
-									{p.scope === "top" && (
-										<label>
-											成交額前幾檔
-											<input
-												type="number"
-												min="1"
-												max="500"
-												value={p.limit}
-												onChange={(e) =>
-													change({
-														limit: Math.min(
-															500,
-															Math.max(1, Math.floor(+e.target.value)),
-														),
-													})
-												}
-											/>
-										</label>
-									)}
-									<label>
-										歷史根數
-										<select
-											value={p.bars}
-											onChange={(e) => change({ bars: +e.target.value })}
-										>
-											{[300, 1000, 2000, 5000].map((k) => (
-												<option key={k}>{k}</option>
-											))}
-										</select>
-									</label>
-								</>
-							)}
-							<label>
-								最低成交額 ·{" "}
-								{p.market === "CRYPTO" ? "24h 原報價幣" : "最近收盤價 × 股數"}
-								<input
-									value={p.min}
-									type="number"
-									min="0"
-									onChange={(e) =>
-										change({ min: Math.max(0, +e.target.value) })
-									}
-								/>
-							</label>
-						</details>
-						<details>
-							<summary>我的掃描 · {saved.length}</summary>
-							{archive.length > 0 && (
-								<details>
-									<summary>已儲存行情快照 · {archive.length}</summary>
-									{archive.map((x) => (
-										<button
-											type="button"
-											key={x.key}
-											onClick={() => replay(x.key)}
-										>
-											{x.title}
-										</button>
-									))}
-								</details>
-							)}
-							<label>
-								條件名稱
-								<input
-									value={title}
-									maxLength={48}
-									placeholder={program.name}
-									onChange={(e) => name(e.target.value)}
-								/>
-							</label>
-							<button type="button" onClick={() => persist()}>
-								儲存條件
+								{v.title} · {v.config.frame}
 							</button>
-							{saved.map((x, i) => (
-								<div
-									className="scanLine"
-									key={JSON.stringify([x.title, x.config, saved.length - i])}
-								>
-									<button type="button" onClick={() => change(x.config)}>
-										{x.title} · {x.config.frame}
-									</button>
-									<button
-										type="button"
-										onClick={() => {
-											const n = saved.filter((y) => y !== x);
-											write("plans", n);
-											save(n);
-										}}
-									>
-										移除
-									</button>
-								</div>
-							))}
-						</details>
-					</fieldset>
-					<div className="scanActions">
-						{busy ? (
-							<button type="button" onClick={cancel}>
-								取消掃描
-							</button>
-						) : (
-							<button type="button" className="scanRun" onClick={run}>
-								<Radar /> {rows.length ? "重新掃描" : "開始掃描"}
-							</button>
-						)}
-						{interval ? (
-							<button type="button" onClick={() => monitor(0)}>
-								停止監控
-							</button>
-						) : (
-							<select
-								aria-label="定期掃描"
-								value={interval}
-								disabled={busy}
-								onChange={(e) => {
-									monitor(+e.target.value);
-									if (+e.target.value) run();
-								}}
-							>
-								<option value="0">手動更新</option>
-								{[1, 5, 15, 60].map((x) => (
-									<option key={x} value={x}>
-										每 {x} 分鐘
-									</option>
-								))}
-							</select>
-						)}
+						))}
 					</div>
+					<button
+						type="button"
+						disabled={optionsDisabled}
+						onClick={() => persist()}
+					>
+						儲存目前觀察
+					</button>
 					<small>
-						{interval ? "監控中 · " : ""}
-						僅限掃描頁開啟且在前景，關閉或查看結果即暫停監控。
-						{p.market === "CRYPTO"
-							? "Binance 現貨近 24h 有成交的英數交易對。不同報價幣成交額無法直接比較。"
-							: "只掃描已備妥的日線，未自動取得新報價。"}
+						　自選 {watch.length} 檔 · 最近訊號 {log.length} 筆
 					</small>
-				</div>
-				<div>
-					<section className="scanCard">
-						<div className="scanLine">
-							<h2>掃描結果</h2>
-							<b>
-								{progress[0]} / {progress[1]}
-							</b>
-						</div>
-						{busy && <progress max={progress[1] || 1} value={progress[0]} />}
-						<div role="status">{msg}</div>
-						{error && <p role="alert">{error}</p>}
-						{alerts.length > 0 && (
-							<div className="scanNotice" role="alert">
-								<Radio size={16} /> 本輪提醒 {alerts.length} 筆 ·{" "}
-								{alerts.slice(0, 4).join("、")}
-							</div>
-						)}
-						{last > 0 && (
-							<small>
-								掃描完成 {time(last / 1000)} · 各檔以最後確認時間為準
-							</small>
-						)}
-						{!rows.length && !busy && (
-							<div className="scanEmpty">
-								<Radar size={54} />
-								<b>等待第一輪掃描</b>
-								<p>
-									選好市場、週期和條件後，按「開始掃描」。
-									<br />
-									只使用收盤資料，行情可能延遲。
-								</p>
-							</div>
-						)}
-						{!!rows.length && (
-							<>
-								<div className="scanTags">
-									{series.map((k) => {
-										const n = rows.filter((r) => r.status === k).length;
-										return (
-											n > 0 && (
-												<button
-													type="button"
-													key={k}
-													aria-pressed={filter === k}
-													onClick={() => {
-														show(filter === k ? "" : k);
-														go(0);
-													}}
-												>
-													{k} {n}
-												</button>
-											)
-										);
-									})}
-								</div>
-								<div className="scanGrid">
+					{log.slice(0, 3).map((x) => (
+						<p key={x.key}>
+							{x.symbol} · {x.status} · {time(x.at)}
+						</p>
+					))}
+				</section>
+			)}
+			<div hidden={tab === "交易管理" || tab === "績效分析"}>
+				<header className="rbTitle">
+					<b>
+						SCANNER 03 · RADAR　/　{markets[p.market]} · {p.frame}
+					</b>
+					<small>只用已收盤行情 · 不送單</small>
+				</header>
+				<div className="scanSplit">
+					<div>
+						<fieldset className="scanCard" disabled={optionsDisabled}>
+							<div className="scanGrid">
+								<label>
+									市場
 									<select
-										aria-label="狀態篩選"
-										value={filter}
+										value={p.market}
 										onChange={(e) => {
-											show(e.target.value);
-											go(0);
+											const market = e.target.value as Market;
+											change({
+												market,
+												scope: market === "CRYPTO" ? "top" : "all",
+												frame: market === "CRYPTO" ? "1h" : "1d",
+												symbols: {
+													CRYPTO: "BTCUSDT, ETHUSDT",
+													TW: "2330, 0050",
+													US: "IBM",
+												}[market],
+												min: 0,
+											});
 										}}
 									>
-										<option value="">全部結果</option>
-										{["符合", ...series].map((k) => (
-											<option key={k}>{k}</option>
-										))}
-									</select>
-									<select
-										aria-label="排序"
-										value={sort}
-										onChange={(e) => {
-											order(e.target.value);
-											go(0);
-										}}
-									>
-										{Object.entries({
-											status: "訊號優先",
-											symbol: "代號 A–Z",
-											price: "價格高至低",
-											change: "漲幅高至低",
-											value: "指標高至低",
-											confirmed: "確認時間最新",
-										}).map(([k, v]) => (
+										{Object.entries(markets).map(([k, v]) => (
 											<option value={k} key={k}>
 												{v}
 											</option>
 										))}
 									</select>
-								</div>
-								<small>
-									變動採前一根收盤比較。訊號是進場條件，出場優先。過期行情不觸發提醒。
-								</small>
-								{sorted.slice(page * 10, page * 10 + 10).map((r) => (
-									<div className="scanRow" key={r.id}>
-										<div className="scanLine">
-											<b>
-												{r.asset.symbol} {r.asset.name}
-											</b>
-											<span data-match={r.matched && r.status !== "過期"}>
-												{r.status}
-											</span>
+								</label>
+								<label>
+									掃描週期
+									<select
+										disabled={p.market !== "CRYPTO"}
+										value={p.frame}
+										onChange={(e) => change({ frame: e.target.value })}
+									>
+										{Object.keys(seconds).map((k) => (
+											<option key={k}>{k}</option>
+										))}
+									</select>
+								</label>
+							</div>
+							<label>
+								指標或策略 · 切換會取代目前組合
+								<select
+									value={p.template.key}
+									onChange={(e) => {
+										const template = templates.find(
+											(x) => x.key === e.target.value,
+										);
+										if (template)
+											change({
+												template,
+												frame:
+													template.key === "preset6" && p.market === "CRYPTO"
+														? "4h"
+														: p.market === "CRYPTO"
+															? template.key === "preset14" ||
+																template.key === "preset15"
+																? "15m"
+																: (template.settings?.frame ?? p.frame)
+															: "1d",
+											});
+									}}
+								>
+									{groups.map(
+										(group, i) =>
+											group.length > 0 && (
+												<optgroup
+													key={group[0].key}
+													label={["常用條件", "策略範本", "我的策略"][i]}
+												>
+													{group.map((x) => (
+														<option key={x.key} value={x.key}>
+															{x.program.name}
+															{i === 2 ? ` · ${x.key}` : ""}
+														</option>
+													))}
+												</optgroup>
+											),
+									)}
+								</select>
+							</label>
+							{peer && (
+								<label>
+									基準交易對（限現貨）
+									<input
+										value={benchmark}
+										onChange={(e) =>
+											change({ reference: e.target.value.toUpperCase() })
+										}
+									/>
+								</label>
+							)}
+							<div className="scanRule">
+								{summary(program.entry)}
+								{program.filters && ` AND ${summary(program.filters)}`}
+							</div>
+							<Builder
+								all={catalog.meta}
+								frame={p.frame}
+								stock={p.market !== "CRYPTO"}
+								templates={templates}
+								value={program.entry}
+								put={(entry) => edit({ entry })}
+							>
+								{program.filters && (
+									<details>
+										<summary>策略過濾</summary>
+										<Builder
+											all={catalog.meta}
+											stock={p.market !== "CRYPTO"}
+											templates={templates}
+											frame={p.frame}
+											value={program.filters}
+											put={(filters) => edit({ filters })}
+										/>
+									</details>
+								)}
+								{p.template.key.startsWith("preset") ? (
+									<p>常用條件不成立時出場，資料不足時不判定。</p>
+								) : (
+									<details>
+										<summary>出場條件</summary>
+										<Builder
+											all={catalog.meta}
+											stock={p.market !== "CRYPTO"}
+											templates={templates}
+											frame={p.frame}
+											value={program.exit}
+											put={(exit) => edit({ exit })}
+										/>
+									</details>
+								)}
+							</Builder>
+							<label>
+								預警距離 · % 或振盪指標點數
+								<select
+									value={limit(p)}
+									onChange={(e) => change({ warnAt: Number(e.target.value) })}
+								>
+									{[0, 0.1, 0.25, 0.5, 1, 2, 3, 5, 10].map((x) => (
+										<option key={x} value={x}>
+											{x ? `${x} 以內` : "關閉"}
+										</option>
+									))}
+								</select>
+							</label>
+							<label>
+								商品範圍
+								<select
+									value={p.scope}
+									onChange={(e) => change({ scope: e.target.value })}
+								>
+									{p.market === "CRYPTO" && (
+										<option value="top">
+											成交額前 {p.limit} 檔 · {p.quote || "全部報價幣"}
+										</option>
+									)}
+									<option value="all">
+										全部可取得商品 {p.market === "CRYPTO" && p.quote}
+									</option>
+									<option value="watch">我的自選</option>
+									<option value="custom">自訂商品</option>
+								</select>
+							</label>
+							{p.scope === "custom" && (
+								<label>
+									商品代號（逗號分隔）
+									<input
+										value={p.symbols}
+										onChange={(e) => change({ symbols: e.target.value })}
+									/>
+								</label>
+							)}
+							{p.market !== "CRYPTO" && (
+								<details open>
+									<summary>授權日線 · 匯入或更新</summary>
+									<p>
+										{web
+											? "使用本裝置 CSV。"
+											: "讀取本機股票主檔中的日線，亦可匯入 CSV。"}
+										日期使用 2024–2026 交易日，原價、股數，類別 stock 或
+										ETF。相同日期更新快取。
+									</p>
+									<code>symbol,date,open,high,low,close,volume,asset</code>
+									<small>
+										可再附加 ,industry,source（產業、https 來源網址）。
+									</small>
+									<label>
+										<input
+											type="checkbox"
+											checked={consent}
+											onChange={(e) => allow(e.target.checked)}
+										/>{" "}
+										我有權在此研究使用這些行情
+									</label>
+									<input
+										type="file"
+										accept=".csv,text/csv"
+										disabled={!consent}
+										aria-label="匯入股票日線"
+										onChange={async (e) => {
+											const file = e.target.files?.[0];
+											if (!file) return;
+											try {
+												if (file.size > 12000000) throw Error("CSV 限 12 MB");
+												const n = await csv(await file.text(), p.market);
+												change({});
+												note(`已更新 ${n} 檔日線`);
+											} catch (err) {
+												warn(label(err));
+											}
+										}}
+									/>
+									<p>
+										資料缺少公司行為時，只供價格研究。台股以新台幣、美股以美元各自計算。
+									</p>
+								</details>
+							)}
+							<details>
+								<summary>流動性與資料範圍</summary>
+								{p.market === "CRYPTO" && (
+									<>
+										{(p.scope === "top" || p.scope === "all") && (
+											<label>
+												報價幣
+												<select
+													value={p.quote}
+													onChange={(e) => change({ quote: e.target.value })}
+												>
+													{["USDT", "USDC", "BTC", "ETH", "BNB", ""].map(
+														(k) => (
+															<option key={k} value={k}>
+																{k || "全部 · 不折算幣別"}
+															</option>
+														),
+													)}
+												</select>
+											</label>
+										)}
+										{p.scope === "top" && (
+											<label>
+												成交額前幾檔
+												<input
+													type="number"
+													min="1"
+													max="500"
+													value={p.limit}
+													onChange={(e) =>
+														change({
+															limit: Math.min(
+																500,
+																Math.max(1, Math.floor(+e.target.value)),
+															),
+														})
+													}
+												/>
+											</label>
+										)}
+										<label>
+											歷史根數
+											<select
+												value={p.bars}
+												onChange={(e) => change({ bars: +e.target.value })}
+											>
+												{[300, 1000, 2000, 5000].map((k) => (
+													<option key={k}>{k}</option>
+												))}
+											</select>
+										</label>
+									</>
+								)}
+								<label>
+									最低成交額 ·{" "}
+									{p.market === "CRYPTO" ? "24h 原報價幣" : "最近收盤價 × 股數"}
+									<input
+										value={p.min}
+										type="number"
+										min="0"
+										onChange={(e) =>
+											change({ min: Math.max(0, +e.target.value) })
+										}
+									/>
+								</label>
+							</details>
+							<details>
+								<summary>我的掃描 · {saved.length}</summary>
+								{archive.length > 0 && (
+									<details>
+										<summary>已儲存行情快照 · {archive.length}</summary>
+										{archive.map((x) => (
 											<button
 												type="button"
-												aria-label={`自選 ${r.asset.symbol}`}
-												aria-pressed={watch.includes(code(r.asset))}
-												onClick={() => toggle(r.asset)}
+												key={x.key}
+												onClick={() => replay(x.key)}
 											>
-												<Star size={17} />
+												{x.title}
 											</button>
-										</div>
-										{r.reason ? (
-											<p>
-												{r.status === "不相容" ? "條件不支援 · " : ""}
-												{r.reason}
-											</p>
-										) : (
-											<>
-												<div className="scanLine">
-													<strong>{num(r.price)}</strong>
-													<span
-														className={
-															Number(r.change) >= 0 ? "positive" : "negative"
-														}
-													>
-														{pct(Number(r.change))}
-													</span>
-													<small>
-														{humanLine(r.checks?.[0]?.rule ?? "")
-															.split(" ")[0]
-															.replace(/^(PA|K棒)\.([^()]+).*/, "$2")}{" "}
-														· {num(r.value)}
-													</small>
-												</div>
-												<div className="scChips">
-													{r.checks?.map((c, i) => (
-														<span
-															key={JSON.stringify([i, c.rule])}
-															data-match={c.met === true}
-														>
-															{i + 1} · {c.frame}{" "}
-															{humanLine(c.rule).match(
-																/壓力線|支撐線|趨勢線/,
-															)?.[0] ??
-																humanLine(c.rule)
-																	.split(/[(@ ]/)[0]
-																	.replace("K棒.", "")}{" "}
-															{c.met == null
-																? "資料不足"
-																: c.met
-																	? "成立"
-																	: "未成立"}
-														</span>
-													))}
-												</div>
-												<small>
-													{r.asset.source} · {p.frame} · 收盤確認{" "}
-													{time(Number(r.confirmed))}
-													<br />
-													最近符合 {time(Number(r.trigger))} · 核對{" "}
-													{time(Number(r.updated))}
-												</small>
-												<div className="scanLine">
-													<button
-														type="button"
-														disabled={busy}
-														onClick={() => open(r)}
-													>
-														K 線與證據
-													</button>
-													<button
-														type="button"
-														disabled={busy}
-														onClick={() => open(r, true)}
-													>
-														一鍵回測
-													</button>
-													<button
-														type="button"
-														disabled={busy}
-														onClick={() => {
-															change({
-																symbols: r.asset.symbol,
-																scope: "custom",
-															});
-															persist(r.asset.symbol);
-															monitor(5);
-														}}
-													>
-														監控
-													</button>
-												</div>
-											</>
-										)}
+										))}
+									</details>
+								)}
+								<label>
+									條件名稱
+									<input
+										value={title}
+										maxLength={48}
+										placeholder={program.name}
+										onChange={(e) => name(e.target.value)}
+									/>
+								</label>
+								<button type="button" onClick={() => persist()}>
+									儲存條件
+								</button>
+								{saved.map((x, i) => (
+									<div
+										className="scanLine"
+										key={JSON.stringify([x.title, x.config, saved.length - i])}
+									>
+										<button type="button" onClick={() => change(x.config)}>
+											{x.title} · {x.config.frame}
+										</button>
+										<button
+											type="button"
+											onClick={() => {
+												const n = saved.filter((y) => y !== x);
+												write("plans", n);
+												save(n);
+											}}
+										>
+											移除
+										</button>
 									</div>
 								))}
-								{!sorted.length && <p>此狀態沒有結果。</p>}
-								{sorted.length > 10 && (
-									<div className="scanLine">
-										<button
-											type="button"
-											disabled={!page}
-											onClick={() => go(page - 1)}
-										>
-											上一頁
-										</button>
-										{page + 1} / {Math.ceil(sorted.length / 10)}
-										<button
-											type="button"
-											disabled={(page + 1) * 10 >= sorted.length}
-											onClick={() => go(page + 1)}
-										>
-											下一頁
-										</button>
-									</div>
-								)}
-							</>
-						)}
-					</section>
-					{selected && (
-						<section ref={detail} className="scanCard">
-							<div className="scanLine">
-								<h2>
-									{selected.row.asset.symbol} · {p.frame}
-								</h2>
-								<button type="button" onClick={() => select(undefined)}>
-									收合
+							</details>
+						</fieldset>
+						<div className="scanActions">
+							{busy ? (
+								<button type="button" onClick={cancel}>
+									取消掃描
 								</button>
-							</div>
-							<p>
-								{program.name} · {selected.row.count} 根 · {selected.row.status}
-							</p>
-							{selected.bt?.stats && (
-								<div className="scanRule">
-									<b>事件式回測 · {num(selected.bt.cash)} 起始資金</b>
-									<div className="scanGrid">
-										<span>淨報酬 {pct(selected.bt.stats.total)}</span>
-										<span>最大回撤 {pct(selected.bt.stats.drawdown)}</span>
-										<span>完成交易 {selected.bt.stats.trades} 筆</span>
-										<span>費用 {num(selected.bt.stats.fees)}</span>
-									</div>
-									<small>
-										僅本次掃描區間，初期含暖機。歷史結果不保證未來收益。
-									</small>
-								</div>
-							)}
-							{selected.bt && (
-								<Evidence key={selected.row.hash} read={selected.bt} />
-							)}
-							{!selected.bt?.stats && (
+							) : (
 								<button
 									type="button"
-									disabled={busy}
-									onClick={() => open(selected.row, true)}
+									className="scanRun"
+									onClick={() => {
+										run();
+										if (window.innerWidth < 760)
+											output.current?.scrollIntoView({ block: "start" });
+									}}
 								>
-									回測此快照
+									<Radar /> {rows.length ? "重新掃描" : "開始掃描"}
 								</button>
 							)}
-							<button type="button" onClick={retain}>
-								{archive.some(
-									(x) =>
-										x.key ===
-										`scan2:${selected.row.hash}:${selected.data.asof}`,
-								)
-									? "快照已儲存"
-									: "儲存條件與行情快照"}
-							</button>
-							{selected.row.events?.map((x) => (
-								<p key={x.pattern_id}>
-									{names[x.kind] ?? x.kind} · 確認 {time(x.confirmed_at)} ·{" "}
-									{x.invalidated_at
-										? `已失效 ${time(x.invalidated_at)}`
-										: x.persistent
-											? "有效"
-											: "單根事件"}{" "}
-									· {x.invalidation_rule}
+							{interval ? (
+								<button type="button" onClick={() => monitor(0)}>
+									停止監控
+								</button>
+							) : (
+								<select
+									aria-label="定期掃描"
+									value={interval}
+									disabled={busy}
+									onChange={(e) => {
+										monitor(+e.target.value);
+										if (+e.target.value) run();
+									}}
+								>
+									<option value="0">手動更新</option>
+									{[1, 5, 15, 60].map((x) => (
+										<option key={x} value={x}>
+											每 {x} 分鐘
+										</option>
+									))}
+								</select>
+							)}
+						</div>
+						<small>
+							{interval ? "監控中 · " : ""}
+							僅限掃描頁開啟且在前景，關閉或查看結果即暫停監控。
+							{p.market === "CRYPTO"
+								? "Binance 現貨近 24h 有成交的英數交易對。不同報價幣成交額無法直接比較。"
+								: "只掃描已備妥的日線，未自動取得新報價。"}
+						</small>
+					</div>
+					<div>
+						<section ref={output} className="scanCard">
+							<div className="scanLine">
+								<h2>掃描結果</h2>
+								<b>
+									{progress[0]} / {progress[1]}
+								</b>
+							</div>
+							{busy && <progress max={progress[1] || 1} value={progress[0]} />}
+							<div role="status">{msg}</div>
+							{error && <p role="alert">{error}</p>}
+							{alerts.length > 0 && (
+								<div className="scanNotice" role="alert">
+									<Radio size={16} /> 本輪提醒 {alerts.length} 筆 ·{" "}
+									{alerts.slice(0, 4).join("、")}
+								</div>
+							)}
+							{last > 0 && (
+								<small>
+									掃描完成 {time(last / 1000)} · 各檔以最後確認時間為準
+								</small>
+							)}
+							{!rows.length && !busy && (
+								<div className="scanEmpty">
+									<Radar size={54} />
+									<b>等待第一輪掃描</b>
+									<p>
+										選好市場、週期和條件後，按「開始掃描」。
+										<br />
+										只使用收盤資料，行情可能延遲。
+									</p>
+								</div>
+							)}
+							{!!rows.length && (
+								<>
+									<Board
+										rows={rows}
+										total={totalPool}
+										pick={(v) => {
+											setSector(v);
+											show("");
+											go(0);
+										}}
+										group={sector}
+										choose={(v) => {
+											show(v);
+											go(0);
+										}}
+										filter={filter}
+									/>
+									{sector && (
+										<button
+											type="button"
+											onClick={() => {
+												setSector("");
+												go(0);
+											}}
+										>
+											{sector} · 清除族群 ×
+										</button>
+									)}
+									<div className="scanTags">
+										{series.map((k) => {
+											const n = rows.filter((r) => r.status === k).length;
+											return (
+												n > 0 && (
+													<button
+														type="button"
+														key={k}
+														aria-pressed={filter === k}
+														onClick={() => {
+															show(filter === k ? "" : k);
+															go(0);
+														}}
+													>
+														{k} {n}
+													</button>
+												)
+											);
+										})}
+									</div>
+									<div className="scanGrid">
+										<select
+											aria-label="狀態篩選"
+											value={filter}
+											onChange={(e) => {
+												show(e.target.value);
+												go(0);
+											}}
+										>
+											<option value="">全部結果</option>
+											{["符合", "多頭", "空頭", "已觸發", ...series].map(
+												(k) => (
+													<option key={k}>{k}</option>
+												),
+											)}
+										</select>
+										<select
+											aria-label="排序"
+											value={sort}
+											onChange={(e) => {
+												order(e.target.value);
+												go(0);
+											}}
+										>
+											{Object.entries({
+												status: "訊號優先",
+												near: "距離由近到遠",
+												symbol: "代號 A–Z",
+												price: "價格高至低",
+												change: "漲幅高至低",
+												value: "指標高至低",
+												confirmed: "確認時間最新",
+											}).map(([k, v]) => (
+												<option value={k} key={k}>
+													{v}
+												</option>
+											))}
+										</select>
+									</div>
+									<small>
+										變動採前一根收盤比較。接近度依預警距離換算，非成功機率。MACD
+										以收盤價為分母。訊號是進場條件，出場優先。過期行情不觸發提醒。
+									</small>
+									{sorted.slice(page * 10, page * 10 + 10).map((r) => (
+										<div className="scanRow" key={r.id}>
+											<div className="scanLine">
+												<b>
+													{r.asset.symbol} {r.asset.name}
+												</b>
+												<span data-match={r.matched && r.status !== "過期"}>
+													{r.status}
+												</span>
+												<button
+													type="button"
+													aria-label={`自選 ${r.asset.symbol}`}
+													aria-pressed={watch.includes(code(r.asset))}
+													onClick={() => toggle(r.asset)}
+												>
+													<Star size={17} />
+												</button>
+											</div>
+											{r.reason ? (
+												<p>
+													{r.status === "不相容" ? "條件不支援 · " : ""}
+													{r.reason}
+												</p>
+											) : (
+												<>
+													<div className="scanLine">
+														<strong>{num(r.price)}</strong>
+														<span
+															className={
+																Number(r.change) >= 0 ? "positive" : "negative"
+															}
+														>
+															{pct(Number(r.change))}
+														</span>
+														<small>
+															{humanLine(r.checks?.[0]?.rule ?? "")
+																.split(" ")[0]
+																.replace(/^(PA|K棒)\.([^()]+).*/, "$2")}{" "}
+															· {num(r.value)}
+														</small>
+													</div>
+													<Distance row={r} limit={limit(p)} />
+													<div className="scChips">
+														{r.checks?.map((c, i) => (
+															<span
+																key={JSON.stringify([i, c.rule])}
+																data-match={c.met === true}
+															>
+																{i + 1} · {c.frame}{" "}
+																{humanLine(c.rule).match(
+																	/壓力線|支撐線|趨勢線/,
+																)?.[0] ??
+																	humanLine(c.rule)
+																		.split(/[(@ ]/)[0]
+																		.replace("K棒.", "")}{" "}
+																{c.met == null
+																	? "資料不足"
+																	: c.met
+																		? "成立"
+																		: "未成立"}
+															</span>
+														))}
+													</div>
+													<small>
+														{r.asset.source} · {p.frame} · 收盤確認{" "}
+														{time(Number(r.confirmed))}
+														<br />
+														最近符合 {time(Number(r.trigger))} · 核對{" "}
+														{time(Number(r.updated))}
+													</small>
+													<div className="scanLine">
+														<button
+															type="button"
+															disabled={busy}
+															onClick={() => open(r)}
+														>
+															K 線與證據
+														</button>
+														<button
+															type="button"
+															disabled={busy}
+															onClick={() => open(r, true)}
+														>
+															一鍵回測
+														</button>
+														<button
+															type="button"
+															disabled={busy}
+															onClick={() => {
+																change({
+																	symbols: r.asset.symbol,
+																	scope: "custom",
+																});
+																persist(r.asset.symbol);
+																monitor(5);
+															}}
+														>
+															監控
+														</button>
+													</div>
+												</>
+											)}
+										</div>
+									))}
+									{!sorted.length && <p>此狀態沒有結果。</p>}
+									{sorted.length > 10 && (
+										<div className="scanLine">
+											<button
+												type="button"
+												disabled={!page}
+												onClick={() => go(page - 1)}
+											>
+												上一頁
+											</button>
+											{page + 1} / {Math.ceil(sorted.length / 10)}
+											<button
+												type="button"
+												disabled={(page + 1) * 10 >= sorted.length}
+												onClick={() => go(page + 1)}
+											>
+												下一頁
+											</button>
+										</div>
+									)}
+								</>
+							)}
+						</section>
+						{selected && (
+							<section ref={detail} className="scanCard">
+								<div className="scanLine">
+									<h2>
+										{selected.row.asset.symbol} · {p.frame}
+									</h2>
+									<button type="button" onClick={() => select(undefined)}>
+										收合
+									</button>
+								</div>
+								<p>
+									{program.name} · {selected.row.count} 根 ·{" "}
+									{selected.row.status}
+								</p>
+								{selected.bt?.stats && (
+									<div className="scanRule">
+										<b>事件式回測 · {num(selected.bt.cash)} 起始資金</b>
+										<div className="scanGrid">
+											<span>淨報酬 {pct(selected.bt.stats.total)}</span>
+											<span>
+												最大回撤{" "}
+												{selected.bt.stats.drawdown == null
+													? "N/A"
+													: pct(selected.bt.stats.drawdown)}
+											</span>
+											<span>完成交易 {selected.bt.stats.trades} 筆</span>
+											<span>費用 {num(selected.bt.stats.fees)}</span>
+										</div>
+										<small>
+											可至「績效分析」查看淨值曲線。僅本次掃描區間，初期含暖機。歷史結果不保證未來收益。
+										</small>
+									</div>
+								)}
+								{selected.bt && (
+									<Evidence key={selected.row.hash} read={selected.bt} />
+								)}
+								{!selected.bt?.stats && (
+									<button
+										type="button"
+										disabled={busy}
+										onClick={() => open(selected.row, true)}
+									>
+										回測此快照
+									</button>
+								)}
+								<button type="button" onClick={retain}>
+									{archive.some(
+										(x) =>
+											x.key ===
+											`scan2:${selected.row.hash}:${selected.data.asof}`,
+									)
+										? "快照已儲存"
+										: "儲存條件與行情快照"}
+								</button>
+								{selected.row.events?.map((x) => (
+									<p key={x.pattern_id}>
+										{names[x.kind] ?? x.kind} · 確認 {time(x.confirmed_at)} ·{" "}
+										{x.invalidated_at
+											? `已失效 ${time(x.invalidated_at)}`
+											: x.persistent
+												? "有效"
+												: "單根事件"}{" "}
+										· {x.invalidation_rule}
+									</p>
+								))}
+								<details>
+									<summary>版本與條件</summary>
+									<small>
+										{p.template.key} · {selected.row.asset.source} ·{" "}
+										{selected.row.hash} · {time(selected.data.asof)}
+									</small>
+									<pre>{JSON.stringify(program, null, 2)}</pre>
+								</details>
+							</section>
+						)}
+						<details className="scanCard">
+							<summary>訊號歷史 · {log.length}</summary>
+							<small>同商品、條件及確認時間只提醒一次，保留最近 300 筆。</small>
+							{log.map((x) => (
+								<p key={x.key}>
+									{x.symbol} · {x.frame} · {x.name} · {x.status}
+									<br />
+									{x.source} · {time(x.at)}
+									<br />
+									{x.rule}
 								</p>
 							))}
-							<details>
-								<summary>版本與條件</summary>
-								<small>
-									{p.template.key} · {selected.row.asset.source} ·{" "}
-									{selected.row.hash} · {time(selected.data.asof)}
-								</small>
-								<pre>{JSON.stringify(program, null, 2)}</pre>
-							</details>
-						</section>
-					)}
-					<details className="scanCard">
-						<summary>訊號歷史 · {log.length}</summary>
-						<small>同商品、條件及確認時間只提醒一次，保留最近 300 筆。</small>
-						{log.map((x) => (
-							<p key={x.key}>
-								{x.symbol} · {x.frame} · {x.name} · {x.status}
-								<br />
-								{x.source} · {time(x.at)}
-								<br />
-								{x.rule}
-							</p>
-						))}
-					</details>
+						</details>
+					</div>
 				</div>
 			</div>
 		</>

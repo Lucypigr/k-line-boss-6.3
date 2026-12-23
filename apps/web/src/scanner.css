@@ -489,3 +489,120 @@ button.scanEntry,
 	font-size: 14px;
 	padding: 6px;
 }
+.rbNav,
+.rbMetrics {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 5px;
+	margin: 12px 0;
+}
+.scanRoot .rbNav button,
+.scanRoot .rbMetrics button {
+	padding: 8px 1px;
+	display: block;
+	min-height: 45px;
+	font-size: 14px;
+	color: #b8cdde;
+}
+.scanRoot .rbNav button[aria-pressed="true"],
+.scanRoot .rbMetrics button[aria-pressed="true"] {
+	background: #173e40;
+	color: #76f5d5;
+	border-color: #38b899;
+}
+.rbTitle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	color: #66ddc8;
+	font-size: 12px;
+	margin-bottom: 10px;
+}
+.scanRoot .rbTitle small {
+	font-size: 12px;
+	margin: 0;
+}
+.rb {
+	background: linear-gradient(130deg, #102e38, #0b1825);
+	padding: 13px;
+	border-radius: 14px;
+	border: 1px solid #285365;
+	margin: 10px 0;
+}
+.rbMetrics b {
+	display: block;
+	margin-top: 4px;
+	font-size: 19px;
+}
+.rbStrip {
+	display: flex;
+	gap: 2px;
+	height: 7px;
+	overflow: hidden;
+	border-radius: 8px;
+	margin: 10px 0;
+}
+.rbStrip i {
+	background: #45ddbc;
+}
+.rbStrip i:nth-child(2) {
+	background: #536d86;
+}
+.rbStrip i:last-child {
+	background: #f58786;
+}
+.scanRoot .rbGroup {
+	display: grid;
+	width: 100%;
+	grid-template-columns: 1fr auto;
+	text-align: left;
+	gap: 4px;
+	margin: 6px 0;
+	font-size: 14px;
+	padding: 10px;
+}
+.scanRoot .rbGroup small {
+	grid-column: 1 / -1;
+	font-size: 12px;
+}
+.rbGap,
+.rbCheck {
+	padding: 10px 12px;
+	margin-top: 7px;
+	background: #102b36;
+	border-radius: 10px;
+	color: #bbe4ea;
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+.scanRoot .rbGap progress {
+	height: 6px;
+	display: block;
+	width: 100%;
+	accent-color: #efba68;
+	margin-top: 6px;
+}
+.scanRoot .scanRow summary {
+	font-size: 14px;
+	padding: 10px 0;
+	color: #8de1d0;
+}
+@media (max-width: 440px) {
+	.scanRoot .rbMetrics button,
+	.scanRoot .rbNav button {
+		font-size: clamp(11px, 3.4vw, 14px);
+	}
+}
+.scanRoot .rbStrip i {
+	border-radius: 0;
+	width: auto;
+	min-width: 0;
+	height: 7px;
+	margin: 0;
+	display: block;
+}
+.scanRoot .rbCheck,
+.scanRoot .scanRow small {
+	overflow-wrap: anywhere;
+}

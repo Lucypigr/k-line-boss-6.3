@@ -29,6 +29,24 @@ class Journal:
             ).fetchone()
             return json.loads(row[0]) if row else None
 
+    def paper_reports(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            for row in db.execute(
+                "SELECT payload FROM books WHERE name LIKE 'paper:%'"
+            ):
+                b = json.loads(row[0])
+                if not b["events"] or not b["fills"]:
+                    continue
+                event = b["events"][-1]
+                yield dict(
+                    symbol=b["symbol"],
+                    strategy=event.get("strategy", ""),
+                    identity=b["identity"],
+                    fees=b["fees"],
+                    position=b["position"],
+                    performance=performance(b),
+                )
+
     def write(self, name, book):
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute(
@@ -98,7 +116,17 @@ def check_order(b, q, c, o):
     if o["side"] == "BUY":
         require(price <= D(q["ask"]) * D("1.01"), "買價超過賣一 1%")
         require(amount * D("1.005") <= D(b["cash"]), "可用資金不足（保留 0.5%）")
-        require(amount + D(b["position"]) * D(q["ask"]) <= c.position, "持倉超過限額")
+        existing = D(b["position"]) * D(q["ask"])
+        require(amount + existing <= c.position, "持倉超過限額")
+        require(
+            amount * D("1.005") <= c.principal, "超過單筆風險預算（本金含費用緩衝）"
+        )
+        require(
+            (amount + existing) * 100
+            <= (D(b["cash"]) + D(b["position"]) * D(q["bid"]) - amount * D("0.005"))
+            * c.exposure,
+            "超過總曝險比例",
+        )
     else:
         require(qty <= D(b["position"]), "現貨不足，禁止放空")
         require(price >= D(q["bid"]) * D(".99"), "賣價低於買一 1%")
@@ -159,6 +187,8 @@ def fill(b, q, o, trade):
             asset=asset,
             amount=money(amount),
             at=trade["time"],
+            realized=b["realized"],
+            rounds=b["rounds"],
             cash=b["cash"],
             position=b["position"],
             bar=o["bar"],
@@ -239,3 +269,59 @@ def reconcile(b, q, venue):
         "成交尚未完全對帳",
     )
     o["status"] = r["status"]
+
+
+def observe(b, q, limit):
+    """UTC observed-day ledger. Lock persists across reconnect and price recovery."""
+    day = int(q["at"]) // 86400000
+    cumulative = marks(b, q)["pnl"]
+    old = b.get("daily")
+    require(not old or old["day"] <= day, "行情日期倒退")
+    if not old or day != old["day"]:
+        b["daily"] = dict(
+            day=day, base=old["last"] if old else cumulative, limit=limit, locked=False
+        )
+        if old:
+            b["alerts"].append(
+                dict(
+                    at=ms(),
+                    message=f"UTC 換日，前期損益 {old['pnl']}，以末次觀測淨值結轉",
+                )
+            )
+    d = b["daily"]
+    d["limit"] = min(d["limit"], limit)
+    d["last"] = cumulative
+    d["pnl"] = money(D(cumulative) - D(d["base"]))
+    if D(d["pnl"]) <= -d["limit"]:
+        d["locked"] = True
+    return d
+
+
+def performance(b):
+    """Realized round equity only. No assumption about legacy partial fills."""
+    capital = D(b["initial"])
+    peak = capital
+    worst = D(0)
+    values = [capital]
+    nets = []
+    for f in b["fills"]:
+        if "rounds" not in f:
+            return None
+        if f["rounds"] > len(nets):
+            v = capital + D(f["realized"])
+            nets.append(v - values[-1])
+            values.append(v)
+            peak = max(peak, v)
+            worst = max(worst, 1 - v / peak)
+    wins = [v for v in nets if v > 0]
+    losses = [-v for v in nets if v < 0]
+    return dict(
+        trades=len(nets),
+        net=float(sum(nets)),
+        winRate=len(wins) / len(nets) if nets else None,
+        payoff=float(sum(wins) * len(losses) / (sum(losses) * len(wins)))
+        if wins and losses
+        else None,
+        drawdown=float(worst) if nets else None,
+        equity=list(map(float, values)),
+    )

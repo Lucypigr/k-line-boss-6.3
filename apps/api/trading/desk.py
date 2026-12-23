@@ -9,7 +9,17 @@ from pydantic import BaseModel, Field
 from packages.data.quality import STEPS
 from packages.strategy.schema import digest
 
-from .book import Journal, check_order, initial, marks, match, pending, reconcile
+from .book import (
+    Journal,
+    check_order,
+    initial,
+    marks,
+    match,
+    observe,
+    pending,
+    performance,
+    reconcile,
+)
 from .signals import choices, decision, resolve
 from .venue import Binance, Block, D, fresh, money, ms, require, rounded
 
@@ -25,6 +35,9 @@ class Command(BaseModel, extra="forbid", strict=True):
     strategy: str = Field(default="", max_length=80)
     cap: int = Field(default=100, ge=1, le=100000)
     position: int = Field(default=500, ge=1, le=1000000)
+    daily: int = Field(default=50, ge=1, le=100000)
+    exposure: int = Field(default=100, ge=1, le=100)
+    principal: int = Field(default=100500, ge=1, le=100500)
     loss: int = Field(default=50, ge=1, le=100000)
     side: Literal["BUY", "SELL"] = "BUY"
     qty: str = Field(default="0", pattern=r"^\d{1,12}(\.\d{1,12})?$")
@@ -130,6 +143,9 @@ class Desk:
                 position=c.position,
                 loss=c.loss,
                 version=1,
+                **c.model_dump(
+                    include={"daily", "exposure", "principal"}, exclude_defaults=True
+                ),
             )
         )
         paper = "paper:" + (identity if self.spec else c.symbol)
@@ -180,6 +196,7 @@ class Desk:
         self.b = b
         self.c = c.model_copy(update=dict(approval="", token="", session=""))
         self.sync()
+        observe(b, self.q, c.daily)
         self.save()
         self.challenge()
 
@@ -197,6 +214,10 @@ class Desk:
                 self.c.cap,
                 self.c.position,
                 self.c.loss,
+                "日損/曝險%/單筆風險",
+                self.c.daily,
+                self.c.exposure,
+                self.c.principal,
                 "本次啟用確認碼",
                 self.code,
                 flush=True,
@@ -228,6 +249,13 @@ class Desk:
 
     def risk(self):
         fresh(self.q)
+        previous = self.b.get("daily", {}).copy()
+        d = observe(self.b, self.q, self.c.daily)
+        if d != previous:
+            self.save()
+        if d["locked"]:
+            self.stop("已達每日虧損上限，當日鎖定，不自動平倉")
+            raise Block(self.warning)
         m = marks(self.b, self.q)
         require(D(m["pnl"]) > -self.c.loss, "已達最大損失，停止送單，請人工管理持倉")
 
@@ -271,6 +299,10 @@ class Desk:
                 cap=self.c.cap,
                 position=self.c.position,
                 loss=self.c.loss,
+                daily=self.c.daily,
+                exposure=self.c.exposure,
+                principal=self.c.principal,
+                checked=self.checked,
             )
         )
         self.save()
@@ -318,7 +350,11 @@ class Desk:
         self.quote_after_fill()
 
     def quote_after_fill(self):
-        if D(marks(self.b, self.q)["pnl"]) <= -self.c.loss:
+        day = observe(self.b, self.q, self.c.daily)
+        self.save()
+        if day["locked"]:
+            self.stop("已達每日虧損上限，當日鎖定，不自動平倉")
+        elif D(marks(self.b, self.q)["pnl"]) <= -self.c.loss:
             self.stop("已達最大損失，仍須人工管理持倉")
 
     def tick(self):
@@ -448,6 +484,15 @@ class Desk:
                         self.send(o)
             except Exception as e:  # noqa: BLE001
                 if (
+                    isinstance(e, Block)
+                    and c.action in ("preview", "confirm")
+                    and self.b
+                ):
+                    self.b["alerts"].append(
+                        dict(at=ms(), message="委託檢查異常 · " + reason(e))
+                    )
+                    self.save()
+                if (
                     not isinstance(e, Block)
                     or c.action not in ("preview", "confirm")
                     or self.signed
@@ -470,10 +515,21 @@ class Desk:
                 checked=self.checked,
                 warning=self.warning,
                 config=self.c.model_dump(
-                    include={"symbol", "strategy", "frame", "position", "loss", "cap"}
+                    include={
+                        "symbol",
+                        "strategy",
+                        "frame",
+                        "position",
+                        "loss",
+                        "cap",
+                        "principal",
+                        "daily",
+                        "exposure",
+                    }
                 ),
                 quote=self.q,
                 marks=marks(b, self.q) if b else None,
+                performance=performance(b) if b else None,
                 book=deepcopy(b),
                 ticket=deepcopy(self.ticket),
                 choices=[

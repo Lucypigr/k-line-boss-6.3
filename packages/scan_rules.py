@@ -261,6 +261,48 @@ def value(v):
     return None if pd.isna(v) else float(v)
 
 
+def distance(rule, a, b, end, close, eligible):
+    """One alert unit is one target percent, or one point on bounded oscillators."""
+    target = value(b.iloc[-1]) if len(b) else None
+    points = rule.left.key in {
+        "RSI",
+        "Stochastic",
+        "StochRSI",
+        "KDJ",
+        "MFI",
+        "WilliamsR",
+        "ADX",
+        "DMI",
+        "CMO",
+    }
+    unit = "點" if points else "%"
+    if pd.isna(end) or target is None or not len(a) or pd.isna(a.iloc[-1]):
+        return None, unit, target
+    x = float(a.iloc[-1])
+    if rule.op == "between" and x > rule.high:
+        target = rule.high
+    if end:
+        return 0.0, unit, target
+    if (
+        not eligible
+        or rule.left.key in ("PA", "K棒", "Regime")
+        or getattr(rule.right, "key", None) in ("PA", "K棒", "Regime")
+    ):
+        return None, unit, target
+    gap = x - target
+    if rule.op in ("up", "down"):
+        if len(a) < 2 or pd.isna(a.iloc[-2]) or pd.isna(b.iloc[-2]):
+            return None, unit, target
+        before = float(a.iloc[-2] - b.iloc[-2])
+        if not (before < gap <= 0 if rule.op == "up" else before > gap >= 0):
+            return None, unit, target
+    scale = close if rule.left.key == "MACD" else abs(target)
+    if not points and not scale:
+        return None, unit, target
+    d = abs(gap) if points else 100 * abs(gap) / scale
+    return d if np.isfinite(d) else None, unit, target
+
+
 def evaluate_scan(data, s, reference, options, track, proof):
     stock = "eq" in data.attrs
     if stock and any(t.frame and t.frame != "1d" for t in s.program.terms()):
@@ -271,6 +313,7 @@ def evaluate_scan(data, s, reference, options, track, proof):
     frames = {step: base}
     memo = {}
     checks = []
+    gaps = {}
     panels = []
     available = base.index + step
 
@@ -343,9 +386,17 @@ def evaluate_scan(data, s, reference, options, track, proof):
             ]
             result = children[0]
             if rule.op == "not":
+                gaps[path] = (
+                    0 if not pd.isna(result.iloc[-1]) and not result.iloc[-1] else None
+                )
                 return ~result
             for child in children[1:]:
                 result = result & child if rule.op == "and" else result | child
+            costs = [gaps[(*path, i)] for i in range(len(children))]
+            if rule.op == "or":
+                gaps[path] = min((v for v in costs if v is not None), default=None)
+            else:
+                gaps[path] = None if None in costs else max(costs)
             return result
         timing, extra = options[path]
         for side, fields in extra.items():
@@ -434,8 +485,18 @@ def evaluate_scan(data, s, reference, options, track, proof):
         aligned = out.reindex(available // sec * sec).set_axis(base.index)
         if timing and timing.mode == "latest":
             aligned = aligned.where(available % sec == 0, False)
+        gaps[path] = None
         if path[0] != "exit":
             end = aligned.iloc[-1]
+            allowed = not (timing and timing.mode == "latest" and available[-1] % sec)
+            if (timing and timing.mode == "streak" or not timing) and n > 1:
+                allowed = (
+                    allowed and len(raw) >= n and raw.iloc[-n:-1].fillna(False).all()
+                )
+            distance_to, unit, target = distance(
+                rule, a, b, end, float(data.close.iloc[-1]), allowed
+            )
+            gaps[path] = distance_to
             desc = describe(rule)
             if timing:
                 desc += (
@@ -452,6 +513,13 @@ def evaluate_scan(data, s, reference, options, track, proof):
                 dict(
                     section="進場" if path[0] == "entry" else "過濾",
                     rule=desc,
+                    op=rule.op,
+                    high=rule.high,
+                    gap=distance_to,
+                    unit=unit,
+                    target=target,
+                    duration=n,
+                    timing=timing.mode if timing else ("streak" if n > 1 else "state"),
                     frame=f,
                     left=value(a.iloc[-1]) if len(a) else None,
                     right=value(b.iloc[-1]) if len(b) else None,
@@ -487,7 +555,18 @@ def evaluate_scan(data, s, reference, options, track, proof):
                         - STEPS[panel_info["frame"]]
                     )
                 )
-    return signals, checks, pd.notna(enter.iloc[-1]), panels
+    cost = gaps[("entry",)]
+    if s.program.filters:
+        other = gaps[("filters",)]
+        cost = None if cost is None or other is None else max(cost, other)
+    ready = pd.notna(enter.iloc[-1])
+    return (
+        signals,
+        checks,
+        ready,
+        panels,
+        cost if ready and not enter.iloc[-1] else None,
+    )
 
 
 def panel(data, bars, unit, lines, rule, a, b, raw, out, f):
