@@ -1,7 +1,7 @@
 import { ArrowRight, FlaskConical, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { defaults, singleRank, names, type Plan, type Result } from "./cross";
+import { type Filter, indicatorLabels, defaults, singleRank, names, type Plan, type Result } from "./cross";
 import "./lab.css";
 type Output = {
 	report: Result;
@@ -103,8 +103,8 @@ function Report({ data }: { data: Output }) {
 								同輪再進場: r.reentries,
 							}
 						: {}),
-					...(singleRank(r.p.kind) && r.p.entry !== "all"
-						? { "RSI 未達": r.missed, "RSI 資料不足": r.insufficient }
+					...(singleRank(r.p.kind) && (r.p.entry !== "all" || r.p.filters.length > 0)
+						? { "入場未達": r.missed, "指標資料不足": r.insufficient }
 						: {}),
 					正收益月份: pct(
 						months.filter((x) => x[1] > 0).length / months.length,
@@ -150,7 +150,7 @@ function Report({ data }: { data: Output }) {
 					<summary>同期間比較 · 依淨損益</summary>
 					<small>
 						分倉與
-						RSI、停損設定只套用單邊漲跌榜，其他範本採整組投入比例。現貨定投逐次投入，對沖分攤兩腿，實際曝險有別。
+						入場條件、停損設定只套用單邊漲跌榜，其他範本採整組投入比例。現貨定投逐次投入，對沖分攤兩腿，實際曝險有別。
 					</small>
 					{[...list]
 						.sort((x, y) => (y.net ?? -Infinity) - (x.net ?? -Infinity))
@@ -245,7 +245,9 @@ function Report({ data }: { data: Output }) {
 								</small>
 							)}
 						</small>
-						{x.s} · {x.q}{" "}
+						{x.values?.map((v,i)=><small key={r.p.filters[i].id}>{indicatorLabels[r.p.filters[i].key]} · {fmt(v)}</small>)}
+ {x.stop!=null&&<small>停損價 {Number(x.stop.toPrecision(8))} ／ 停利價 {Number(x.take?.toPrecision(8))}</small>}
+ {x.s} · {x.q}{" "}
 						<small>
 							永續 {x.price} ／ 現貨 {x.spot} · 費 {fmt(x.fee)} · 損益{" "}
 							{fmt(x.pnl)}
@@ -284,7 +286,14 @@ export default function Lab({ web }: { web: boolean }) {
 		run(false);
 		msg("已取消，已快取行情可重用");
 	}
-	function preset(filter: boolean) {
+	function modify(id:number, patch:Partial<Filter>){
+ set({...p,filters:p.filters.map(c=>c.id===id?{...c,...patch}:c)})
+ }
+ function add(){
+ const id=Math.max(0,...p.filters.map(c=>c.id))+1
+ set({...p,filters:[...p.filters,{id,key:"sma",period:20,above:true,level:0}]})
+ }
+ function preset(filter: boolean) {
 		set({
 			...p,
 			kind: "fade",
@@ -295,7 +304,7 @@ export default function Lab({ web }: { web: boolean }) {
 			clock: 8,
 			perSlot: true,
 			slotPct: 5,
-			entry: filter ? "above" : "all",
+			entry: filter ? "above" : "all",filters:[],logic:"AND",stopUnit:"pct",takeUnit:"R",
 			period: 14,
 			threshold: 70,
 			protect: true,
@@ -460,9 +469,9 @@ export default function Lab({ web }: { web: boolean }) {
 													</div>
 												</div>
 												<details
-													open={p.perSlot || p.protect || p.entry !== "all"}
+													open
 												>
-													<summary>分倉、入場與停損停利</summary>
+													<summary>分倉、AND／OR 入場、停損停利</summary>
 													<label>
 														<input
 															type="checkbox"
@@ -481,14 +490,14 @@ export default function Lab({ web }: { web: boolean }) {
 														</small>
 													)}
 													<label>
-														入場條件
+														主要 RSI 條件
 														<select
 															value={p.entry}
 															onChange={(e) =>
 																set({ ...p, entry: e.target.value })
 															}
 														>
-															<option value="all">排名入選就開倉</option>
+															<option value="all">不限制 RSI</option>
 															<option value="above">RSI 超買 ≥ 門檻</option>
 															<option value="below">RSI 超賣 ≤ 門檻</option>
 														</select>
@@ -501,11 +510,27 @@ export default function Lab({ web }: { web: boolean }) {
 															</div>
 															<small>
 																先取榜單，再逐小時檢查已收盤
-																RSI。只開符合者，不以榜外商品遞補。
+																指標。只開符合者，不以榜外商品遞補。
 															</small>
 														</>
 													)}
-													<label>
+													<div className="labRules">
+ <label>入場條件組合<select value={p.logic} onChange={e=>set({...p,logic:e.target.value})}><option value="AND">AND · 全部符合</option><option value="OR">OR · 任一符合</option></select></label>
+ <small>主 RSI 與下列條件一起判斷。未設條件時，榜內全部入場。</small>
+ {p.filters.map((c,i)=><div className="labCriterion" key={c.id}>
+ <div className="labLine"><b>{i>0||p.entry!=="all"?p.logic:"條件"} · {i+1}</b><button type="button" onClick={()=>set({...p,filters:p.filters.filter(x=>x.id!==c.id)})}>移除條件</button></div>
+ <label>指標 {i+1}<select aria-label={`指標 ${i+1}`} value={c.key} onChange={e=>{
+ const key=e.target.value as Filter["key"]
+ modify(c.id,{key,period:key==="rsi"?14:20,level:key==="rsi"?70:key==="volume"?1.5:key==="band"?100:0})
+ }}>{Object.entries(indicatorLabels).map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>
+ {c.key!=="macd"&&<label>回看期數 · 1h<input type="number" min="2" max="500" value={c.period} onChange={e=>modify(c.id,{period:+e.target.value})}/></label>}
+ <div className="scanGrid">
+ <label>比較<select value={c.above?"ge":"le"} onChange={e=>modify(c.id,{above:e.target.value==="ge"})}><option value="ge">≥ 以上</option><option value="le">≤ 以下</option></select></label>
+ <label>條件門檻<input type="number" step="any" value={c.level} onChange={e=>modify(c.id,{level:+e.target.value})}/></label></div>
+ <small>{({sma:"0 以上代表收盤在均線上或相等",ema:"0 以上代表收盤在均線上或相等",roc:"以百分比比較區間漲跌",rsi:"0 至 100，常見超買門檻 70",volume:"1.5 代表最近一根成交額為過去均值的 1.5 倍",macd:"快慢線差減訊號線，正負以 0 區分",band:"0 為下軌，100 為上軌，使用兩倍標準差"})[c.key]}</small>
+ </div>)}
+ <button type="button" className="labAdd" disabled={p.filters.length>=8} onClick={add}>＋ 新增指標條件</button>
+ </div><label>
 														<input
 															type="checkbox"
 															checked={p.protect}
@@ -518,15 +543,13 @@ export default function Lab({ web }: { web: boolean }) {
 													{p.protect && (
 														<>
 															<div className="scanGrid">
-																{field("stop", "停損幅度 %")}
-																{field("reward", "停利倍數 R")}
-															</div>
-															<small>
-																風險 1：報酬 {p.reward}，停利{" "}
-																{fmt(p.stop * p.reward)}
-																%。依標記價模擬，跳空、滑價與費用會改變實際盈虧。
-															</small>
-															<label>
+ <label>停損單位<select value={p.stopUnit} onChange={e=>set({...p,stopUnit:e.target.value})}><option value="pct">百分比 %</option><option value="u">固定 USDT</option></select></label>
+ {p.stopUnit==="u"?field("stopU","每倉停損 U"):field("stop","停損幅度 %")}
+ <label>停利單位<select value={p.takeUnit} onChange={e=>set({...p,takeUnit:e.target.value})}><option value="R">風險倍數 R</option><option value="pct">百分比 %</option><option value="u">固定 USDT</option></select></label>
+ {p.takeUnit==="u"?field("takeU","每倉停利 U"):p.takeUnit==="pct"?field("takePct","停利幅度 %"):field("reward","停利倍數 R")}
+ </div>
+ <small>每倉停損 {p.stopUnit==="u"?fmt(p.stopU)+" U":fmt(p.stop)+"%"} ／ 停利 {p.takeUnit==="u"?fmt(p.takeU)+" U":p.takeUnit==="pct"?fmt(p.takePct)+"%":p.stopUnit==="u"?fmt(p.stopU*p.reward)+" U":fmt(p.stop*p.reward)+"%"}。固定 U 按成交數量換算毛損益，百分比按入場價計。跳空、費用與滑價會影響實際金額。</small>
+ <label>
 																<input
 																	type="checkbox"
 																	checked={p.retry}

@@ -48,3 +48,10 @@ console.log(
 	release.version,
 	release.strategies.length,
 );
+
+// A read-only, public delta for publishing from GitHub when the local build host
+// is offline. Only public entry points are eligible. Never include user data.
+if (process.env.GITHUB_REPOSITORY === "Lucypigr/k-line-boss-6.3" &&
+    process.env.GITHUB_REF === "refs/heads/scan/market") {
+  await import("./public-delta.mjs");
+}

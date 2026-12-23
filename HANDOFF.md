@@ -1,3 +1,7 @@
+# 實驗室 · 複合條件與逐倉金額
+
+scan/market 從 3f7bdfa 接續。單邊排行榜提供 AND／OR 與新增指標條件，停損、停利可分別選擇固定 USDT 或價格百分比，停利保留 R。金額按實際開倉數量計算毛損益。見 docs/LAB.md 和 docs/VERIFICATION_LAB.md。純研究，不接交易帳戶。
+
 # 特殊策略實驗室 · 分倉與 RSI · 2026-12-24 台灣
 
 scan/market 從 2d23a3b 接續。#lab 的單邊漲跌榜新增「前 10 全開」「只空 RSI 超買」，可設定每倉比例、逐倉停損停利與停損後再次檢查。原設定預設關閉新規則。詳見 docs/LAB.md、docs/VERIFICATION_LAB.md。歷史模擬限定，未接交易服務。

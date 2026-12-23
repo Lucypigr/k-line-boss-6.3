@@ -112,3 +112,7 @@ button.scanEntry.labEntry,
 .labRoot details label:has(input[type="checkbox"]) {
 	padding: 10px 0;
 }
+
+.labRules {margin:10px 0 16px;padding:14px 0;border-block:1px solid #304659}
+.labCriterion {padding:10px 12px;margin:12px 0;border:1px solid #335970;border-radius:12px;background:#0b1825}
+.labRoot .labAdd {width:100%;color:#7ce6c8;border:1px dashed #428979;margin-top:12px;border-radius:10px}

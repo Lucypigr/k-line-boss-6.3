@@ -235,3 +235,38 @@ test("Wilder seed includes only closed bars, flat prices do not pass", () => {
 		/資料不足/,
 	);
 });
+
+test("AND needs both tests. OR admits one. No intrabar signal.",()=>{
+ const a=bars(90)
+ for(let i=0;i<24;i++)a[i][2]=80+i
+ const p={...slot,entry:"above",filters:[{id:1,key:"volume" as const,period:3,above:true,level:2}]}
+ a[24][3]=50000
+ const or=run(a,bars(),{...p,logic:"OR"})
+ expect(or.log[0]).toMatchObject({time:"2026-03-01 09:00",values:[1],rsi:100})
+ const and=run(a,bars(),p)
+ expect(and.log[0]).toMatchObject({time:"2026-03-01 10:00",values:[5]})
+})
+test("one missing indicator cannot satisfy AND but does not veto valid OR",()=>{
+ const filters=[{id:1,key:"rsi" as const,period:5,level:40,above:true},{id:2,key:"sma" as const,period:5,level:0,above:true}]
+ expect(()=>run(bars(),bars(),{...slot,filters})).toThrow(/資料不足/)
+ expect(run(bars(),bars(),{...slot,filters,logic:"OR"}).log[0].values).toEqual([null,0])
+})
+test("both protective amounts follow actual quantity, not account capital",()=>{
+ const a=bars(90)
+ a[25][5]=124
+ const p={...slot,retry:false,stopUnit:"u",takeUnit:"u",stopU:10,takeU:20}
+ const r=run(a,bars(),p)
+ expect(r.log[0]).toMatchObject({q:-0.5,stop:120,take:60})
+ expect(r.log[1]).toMatchObject({event:"停損",pnl:-10})
+ const bigger=run(a,bars(),{...p,slotPct:10})
+ expect(bigger.log[0]).toMatchObject({q:-1,stop:110,take:80})
+ expect(bigger.log[1].pnl).toBeCloseTo(-10)
+})
+test("mixed percentages, U and R work for long and short and reject invalid rules",()=>{
+ const p={...slot,stopUnit:"u",takeUnit:"pct",takePct:6}
+ expect(run(bars(90),bars(),{...p,kind:"follow"}).log[0]).toMatchObject({stop:80,take:106})
+ expect(run(bars(90),bars(),{...p,takeUnit:"R"}).log[0]).toMatchObject({stop:120,take:60})
+ expect(run(bars(90),bars(),{...p,stopUnit:"pct",takeUnit:"u"}).log[0]).toMatchObject({stop:102,take:60})
+ expect(()=>windowOf({...p,stopU:0})).toThrow()
+ expect(()=>windowOf({...p,logic:"XOR"})).toThrow()
+})
