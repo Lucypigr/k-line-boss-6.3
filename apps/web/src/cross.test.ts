@@ -270,3 +270,18 @@ test("mixed percentages, U and R work for long and short and reject invalid rule
  expect(()=>windowOf({...p,stopU:0})).toThrow()
  expect(()=>windowOf({...p,logic:"XOR"})).toThrow()
 })
+
+test("linear closes give known SMA, EMA, ROC, Bollinger and MACD readings",()=>{
+ const a=bars(90)
+ const prefix:Bar[]=Array.from({length:156},(_,j)=>[t-180+j,1,1+j,10,1,1,1,1,null,null,null])
+ for(let j=0;j<24;j++)a[j][2]=157+j
+ const filters=(["sma","ema","roc","band","macd","rsi"] as const).map((key,id)=>({id,key,period:3,level:key==="macd"?-1:0,above:true}))
+ const r=run([...prefix,...a],bars(110),{...slot,filters})
+ const values=r.log[0].values
+ expect(values?.[0]).toBeCloseTo(100/179)
+ expect(values?.[1]).toBeCloseTo(100/179)
+ expect(values?.[2]).toBeCloseTo(300/177)
+ expect(values?.[3]).toBeCloseTo(50+25/Math.sqrt(2/3))
+ expect(values?.[4]).toBeCloseTo(0)
+ expect(values?.[5]).toBe(100)
+})

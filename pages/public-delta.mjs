@@ -51,7 +51,7 @@ try {
     const after=publicText(path);
     const sha=execFileSync("git",["hash-object","--stdin"],{input:after,encoding:"utf8"}).trim();
     const patch=JSON.stringify({path,from,sha,ops:delta(before,after)});
-    if(patch.length>80000)continue;
+    if(patch.length>600000)throw Error('Public delta over budget');
     for(let i=0;i<patch.length;i+=1800){
       console.log("QL-PUBLIC",JSON.stringify([path,i,patch.length,patch.slice(i,i+1800)]));
     }
