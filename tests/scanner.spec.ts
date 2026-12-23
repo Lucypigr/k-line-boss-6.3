@@ -164,3 +164,36 @@ test("mobile builder, native clocks, evidence and archived candles survive reloa
 		await root.evaluate((x) => x.scrollWidth <= x.clientWidth),
 	).toBeTruthy();
 });
+
+test("compose from the first screen without opening advanced settings", async ({
+	page,
+	isMobile,
+}) => {
+	await page.goto("/");
+	const root = page.locator(".scanRoot");
+	const press = async (name: string) => {
+		const b = page.getByRole("button", { name, exact: true }).first();
+		if (isMobile) await b.tap();
+		else await b.click();
+	};
+	await press("市場掃描器");
+	await root.getByLabel("指標或策略").selectOption({ label: "突破壓力線" });
+	await expect(root.locator(".scEdit")).not.toHaveAttribute("open", "");
+	await expect(root.getByRole("button", { name: "新增條件" })).toBeVisible();
+	await press("OR 任一");
+	await press("新增條件");
+	await root.getByLabel("選擇 K 線型態").selectOption("多頭孕線");
+	const summary = root.locator(".scanRule").first();
+	await expect(summary).toContainText("壓力");
+	await expect(summary).toContainText("OR");
+	await expect(summary).toContainText("多頭孕線");
+	await press("AND 全部");
+	await press("新增條件");
+	await press("上穿趨勢線");
+	await expect(summary).toContainText("AND");
+	await expect(summary).toContainText("趨勢線");
+	await expect(root.locator(".scEdit")).not.toHaveAttribute("open", "");
+	expect(await root.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+		true,
+	);
+});

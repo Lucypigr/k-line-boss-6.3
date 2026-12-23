@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-	Radar,
-	ArrowRight,
-	X,
-	Star,
-	SlidersHorizontal,
-	Radio,
-} from "lucide-react";
+import { Radar, ArrowRight, X, Star, Radio } from "lucide-react";
 import {
 	Builder,
 	minimum,
 	recommended,
 	sampleRules,
+	summary,
+	humanLine,
+	moreRules,
 	scanMeta,
 } from "./ScanBuilder";
 import { Evidence } from "./ScanEvidence";
@@ -125,6 +121,7 @@ function presets(c: Catalog): Template[] {
 			rule(t("EMA", "value", { n: 12 }), "up", t("EMA", "value", { n: 26 })),
 		],
 	);
+	list.push(...moreRules(c.meta).filter(([name]) => name !== "看漲吞噬"));
 	return list.map(([name, entry], i) => ({
 		key: `preset${i}`,
 		program: {
@@ -737,7 +734,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 	return (
 		<>
 			<header className="scanIntro">
-				<small>SCANNER 02　 /　 已收盤訊號</small>
+				<small>SCANNER 03　 /　 已收盤訊號</small>
 				<h1>先選條件，再找商品</h1>
 				<p>
 					只供研究，訊號不會送單。
@@ -788,7 +785,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 							</label>
 						</div>
 						<label>
-							指標或策略
+							指標或策略 · 切換會取代目前組合
 							<select
 								value={p.template.key}
 								onChange={(e) => {
@@ -840,22 +837,17 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 							</label>
 						)}
 						<div className="scanRule">
-							{ruleText(program.entry).replace(/K棒\.([^ ]+) \([^)]+\)/g, "$1")}
-							{program.filters && ` AND ${ruleText(program.filters)}`}
+							{summary(program.entry)}
+							{program.filters && ` AND ${summary(program.filters)}`}
 						</div>
-						<details className="scEdit">
-							<summary>
-								<SlidersHorizontal size={15} /> 編輯條件與參數
-							</summary>
-							<small>點條件改參數。掃描會自動切換到較短週期。</small>
-							<Builder
-								all={catalog.meta}
-								frame={p.frame}
-								stock={p.market !== "CRYPTO"}
-								templates={templates}
-								value={program.entry}
-								put={(entry) => edit({ entry })}
-							/>
+						<Builder
+							all={catalog.meta}
+							frame={p.frame}
+							stock={p.market !== "CRYPTO"}
+							templates={templates}
+							value={program.entry}
+							put={(entry) => edit({ entry })}
+						>
 							{program.filters && (
 								<details>
 									<summary>策略過濾</summary>
@@ -884,7 +876,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 									/>
 								</details>
 							)}
-						</details>
+						</Builder>
 						<label>
 							商品範圍
 							<select
@@ -1238,7 +1230,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 														{pct(Number(r.change))}
 													</span>
 													<small>
-														{r.checks?.[0]?.rule
+														{humanLine(r.checks?.[0]?.rule ?? "")
 															.split(" ")[0]
 															.replace(/^(PA|K棒)\.([^()]+).*/, "$2")}{" "}
 														· {num(r.value)}
@@ -1251,7 +1243,12 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 															data-match={c.met === true}
 														>
 															{i + 1} · {c.frame}{" "}
-															{c.rule.split(/[(@ ]/)[0].replace("K棒.", "")}{" "}
+															{humanLine(c.rule).match(
+																/壓力線|支撐線|趨勢線/,
+															)?.[0] ??
+																humanLine(c.rule)
+																	.split(/[(@ ]/)[0]
+																	.replace("K棒.", "")}{" "}
 															{c.met == null
 																? "資料不足"
 																: c.met

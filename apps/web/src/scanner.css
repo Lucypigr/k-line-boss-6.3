@@ -449,3 +449,43 @@ button.scanEntry,
 		padding-right: 6px;
 	}
 }
+.scMain > .scJoin {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+}
+.scanRoot .scMode button[aria-pressed="true"] {
+	background: #123f3d;
+	border-color: #51dfc2;
+	color: #77f4d7;
+}
+.scanRoot .scMode button small {
+	color: inherit;
+	font-size: 11px;
+}
+.scanRoot .scHint {
+	color: #b9ccd9;
+	font-size: 13px;
+	text-align: center;
+}
+.scanRoot .scMain > .scJoin button[aria-expanded] {
+	background: #58e2c3;
+	color: #05282c;
+	border-color: transparent;
+}
+.scMain > .scPicker {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	padding: 9px;
+	background: #0b1825;
+	border: 1px solid #254254;
+	border-radius: 12px;
+}
+.scMain > .scPicker select {
+	grid-column: 1 / -1;
+	width: 100%;
+	min-width: 0;
+}
+.scanRoot .scPicker button {
+	font-size: 14px;
+	padding: 6px;
+}

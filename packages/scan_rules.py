@@ -26,6 +26,18 @@ SHAPES = {
     "外包線": 2,
     "三白兵": 3,
     "三黑鴉": 3,
+    "多頭孕線": 2,
+    "空頭孕線": 2,
+    "曙光初現": 2,
+    "烏雲罩頂": 2,
+    "紅色光頭光腳": 1,
+    "黑色光頭光腳": 1,
+    "蜻蜓十字": 1,
+    "墓碑十字": 1,
+    "多頭三內升": 3,
+    "空頭三內降": 3,
+    "多頭三外升": 3,
+    "空頭三外降": 3,
 }
 
 
@@ -44,6 +56,55 @@ class Shape(Strict):
 class KD(Strict):
     n: int = Field(default=9, ge=2, le=500)
     smooth: int = Field(default=3, ge=1, le=100)
+
+
+class Period(Strict):
+    n: int = Field(default=20, ge=2, le=500)
+
+
+STUDIES = {
+    "TrendLine": ("趨勢線",),
+    "Levels": ("支撐", "壓力"),
+    "VWMA": ("value",),
+    "CMO": ("value",),
+    "ER": ("value",),
+    "Vortex": ("VI+", "VI-"),
+}
+OVERLAYS = {"TrendLine", "Levels", "VWMA"}
+
+
+def study(x, key, n=20):
+    c, h, low = x.close, x.high, x.low
+
+    def ratio(a, b):
+        return a / b.replace(0, np.nan)
+
+    if key == "TrendLine":
+        # OLS on the preceding n closed bars, projected one step.
+        dx = np.arange(n) - (n - 1) / 2
+        weights = 1 / n + dx * ((n + 1) / 2) / (dx @ dx)
+        values = [c.shift().rolling(n).apply(lambda y: y @ weights, raw=True)]
+    elif key == "Levels":
+        values = [low.shift().rolling(n).min(), h.shift().rolling(n).max()]
+    elif key == "VWMA":
+        values = [ratio((c * x.volume).rolling(n).sum(), x.volume.rolling(n).sum())]
+    elif key in ("CMO", "ER"):
+        move = ratio(c.diff(n), c.diff().abs().rolling(n).sum())
+        values = [100 * move if key == "CMO" else move.abs()]
+    elif key == "Vortex":
+        tr = (
+            pd.concat([h - low, (h - c.shift()).abs(), (low - c.shift()).abs()], axis=1)
+            .max(axis=1)
+            .rolling(n)
+            .sum()
+        )
+        values = [
+            ratio(v.abs().rolling(n).sum(), tr)
+            for v in (h - low.shift(), low - h.shift())
+        ]
+    else:
+        raise ValueError("未知掃描指標")
+    return pd.DataFrame(dict(zip(STUDIES[key], values, strict=True)))
 
 
 def prepare(source):
@@ -66,12 +127,16 @@ def prepare(source):
         extra = {}
         for k in ("left", "right"):
             t = r[k]
-            if not isinstance(t, dict) or t.get("key") not in ("KDJ", "K棒"):
+            if not isinstance(t, dict) or t.get("key") not in ("KDJ", "K棒", *STUDIES):
                 continue
             shape = t["key"] == "K棒"
-            if t["output"] not in (SHAPES if shape else ("K", "D", "J")):
+            if t["output"] not in (
+                SHAPES if shape else STUDIES.get(t["key"], ("K", "D", "J"))
+            ):
                 raise ValueError("不支援此型態或輸出")
-            params = (Shape if shape else KD).model_validate(t.get("params", {}))
+            params = (
+                Shape if shape else KD if t["key"] == "KDJ" else Period
+            ).model_validate(t.get("params", {}))
             extra[k] = dict(
                 key=t["key"], output=t["output"], params=params.model_dump()
             )
@@ -104,7 +169,31 @@ def shapes(x, body=0.5, small=0.1, wick=2, trend=0):
     rising = up & inside & (c > c.shift())
     falling = down & inside & (c < c.shift())
     valid = (b > small * span) & (b <= span / 3)
+    contained = (top < top.shift()) & (bottom > bottom.shift())
+    bull = down.shift() & green & contained
+    bear = up.shift() & red & contained
+    full = (h - top <= small * span) & (bottom - low <= small * span)
     flags = {
+        "多頭孕線": bull,
+        "空頭孕線": bear,
+        "曙光初現": down.shift()
+        & green
+        & (o < c.shift())
+        & (c > middle.shift())
+        & (c < o.shift()),
+        "烏雲罩頂": up.shift()
+        & red
+        & (o > c.shift())
+        & (c < middle.shift())
+        & (c > o.shift()),
+        "紅色光頭光腳": up & full,
+        "黑色光頭光腳": down & full,
+        "蜻蜓十字": tiny & (h - top <= small * span) & (bottom - low > span / 2),
+        "墓碑十字": tiny & (bottom - low <= small * span) & (h - top > span / 2),
+        "多頭三內升": bull.shift() & green & (c > o.shift(2)),
+        "空頭三內降": bear.shift() & red & (c < o.shift(2)),
+        "多頭三外升": (green & red.shift() & wraps).shift() & green & (c > c.shift()),
+        "空頭三外降": (red & green.shift() & wraps).shift() & red & (c < c.shift()),
         "看漲吞噬": green & red.shift() & wraps,
         "看跌吞噬": red & green.shift() & wraps,
         "錘頭線": valid & (bottom - low >= wick * b) & (h - top <= b),
@@ -132,7 +221,20 @@ def shapes(x, body=0.5, small=0.1, wick=2, trend=0):
             ready &= move.notna()
             flags[key] &= (
                 move < 0
-                if key in ("看漲吞噬", "錘頭線", "倒錘頭", "晨星", "三白兵")
+                if key
+                in (
+                    "看漲吞噬",
+                    "錘頭線",
+                    "倒錘頭",
+                    "晨星",
+                    "三白兵",
+                    "多頭孕線",
+                    "曙光初現",
+                    "紅色光頭光腳",
+                    "蜻蜓十字",
+                    "多頭三內升",
+                    "多頭三外升",
+                )
                 else move > 0
             )
         flags[key] = flags[key].astype(float).where(ready)
@@ -189,6 +291,8 @@ def evaluate_scan(data, s, reference, options, track, proof):
                     if t.key == "K棒"
                     else ["K", "D", "J"]
                     if t.key == "KDJ"
+                    else STUDIES[t.key]
+                    if t.key in STUDIES
                     else REGISTRY.get(t.key, {}).get(
                         "outputs",
                         [u.output for u in s.program.terms() if u.key == t.key],
@@ -203,6 +307,8 @@ def evaluate_scan(data, s, reference, options, track, proof):
                 v = shapes(bars, **t.params)
             elif t.key == "KDJ":
                 v = kdj(bars, **t.params)
+            elif t.key in STUDIES:
+                v = study(bars, t.key, **t.params)
             elif t.key == "PA":
                 v = analyze(
                     bars,
@@ -291,6 +397,7 @@ def evaluate_scan(data, s, reference, options, track, proof):
                     overlay = (
                         t.key in RAW
                         and t.key != "volume"
+                        or t.key in OVERLAYS
                         or REGISTRY.get(t.key, {}).get("overlay")
                         or t.key == "PA"
                         and col in ("upper", "lower", "support", "resistance")

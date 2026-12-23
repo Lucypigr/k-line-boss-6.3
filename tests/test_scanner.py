@@ -162,6 +162,18 @@ def test_endpoint_no_account(tmp_path):
 @pytest.mark.parametrize(
     "kind,bars",
     [
+        ("多頭孕線", [(10, 10, 5, 5), (6, 8, 6, 8)]),
+        ("空頭孕線", [(5, 10, 5, 10), (8, 8, 6, 6)]),
+        ("曙光初現", [(10, 10, 5, 5), (4, 9, 4, 9)]),
+        ("烏雲罩頂", [(5, 10, 5, 10), (11, 11, 6, 6)]),
+        ("紅色光頭光腳", [(5, 10, 5, 10)]),
+        ("黑色光頭光腳", [(10, 10, 5, 5)]),
+        ("蜻蜓十字", [(10, 10, 5, 10)]),
+        ("墓碑十字", [(5, 10, 5, 5)]),
+        ("多頭三內升", [(10, 10, 5, 5), (6, 8, 6, 8), (8, 11, 8, 11)]),
+        ("空頭三內降", [(5, 10, 5, 10), (8, 8, 6, 6), (6, 6, 4, 4)]),
+        ("多頭三外升", [(10, 10, 5, 5), (4, 11, 4, 11), (10, 12, 10, 12)]),
+        ("空頭三外降", [(5, 10, 5, 10), (11, 11, 4, 4), (5, 5, 3, 3)]),
         ("看漲吞噬", [(10, 11, 7, 8), (7, 12, 6, 11)]),
         ("看跌吞噬", [(8, 11, 7, 10), (11, 12, 6, 7)]),
         ("錘頭線", [(10, 11, 8, 11)]),
@@ -320,3 +332,49 @@ def test_every_chart_column_matches_the_indicator_engine():
                 (x is None and not isfinite(y)) or (x is not None and isclose(x, y))
                 for x, y in zip(values, direct[col], strict=True)
             ), (key, col)
+
+
+@pytest.mark.parametrize(
+    "key,col,want,overlay",
+    [
+        ("TrendLine", "趨勢線", 105, True),
+        ("Levels", "壓力", 105, True),
+        ("Levels", "支撐", 101, True),
+        ("VWMA", "value", 104, True),
+        ("ER", "value", 1, False),
+        ("CMO", "value", 100, False),
+        ("Vortex", "VI+", 1.5, False),
+        ("Vortex", "VI-", 0.5, False),
+    ],
+)
+def test_scanner_study_evidence_and_prefix(key, col, want, overlay):
+    p = build(7)
+    q = with_rule(p, timed(term(key, col, params={"n": 3}))) | dict(proof=True)
+    panel = scan(q)["panels"][0]
+    line = next(x for x in panel["lines"] if x["col"] == col)
+    assert line["values"][-2] == pytest.approx(want)
+    assert line["overlay"] is overlay
+    assert scan(q | dict(asof=p["asof"] - 1))["value"] == pytest.approx(want)
+    if key in ("TrendLine", "Levels"):
+        p["rows"][-1][1:5] = [200, 300, 1, 290]
+        assert scan(q)["value"] == pytest.approx(line["values"][-1])
+
+
+def test_study_flat_and_unavailable():
+    p = build(25)
+    for row in p["rows"]:
+        row[1:] = [100, 100, 100, 100, 0]
+    for key, col in [
+        ("VWMA", "value"),
+        ("ER", "value"),
+        ("CMO", "value"),
+        ("Vortex", "VI+"),
+    ]:
+        assert scan(with_rule(p, timed(term(key, col))))["status"] == "資料不足"
+    for n in (1, 501):
+        assert (
+            respond(with_rule(p, timed(term("TrendLine", "趨勢線", params={"n": n}))))[
+                "status"
+            ]
+            == "不相容"
+        )

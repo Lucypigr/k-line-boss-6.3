@@ -1,3 +1,6 @@
+# Scanner 3 · 2026-12-23 台灣
+scan/market 由 45937f5 接續，平台 v0.9.1。首頁直接選全部符合或任一符合並新增條件。新增趨勢線、支撐壓力、VWMA、CMO、ER、Vortex 和 12 種 K 線型態。見 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md。沿用掃描專用擴充與交易隔離，保留既有範本序號和快照。發布核對 release.json 與同版兩平台 Actions。
+
 # 2026-12-23 · Scanner 2
 
 新增跨週期條件卡、有效期限、11 種可調 K 棒、KDJ、兩組範例、證據副圖與行情快照。修正行動瀏覽器開圖定位。既有研究及撮合公式未更動。

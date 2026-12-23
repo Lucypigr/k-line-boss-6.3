@@ -1,3 +1,8 @@
+# Scanner 3 · 2026-12-23 台灣
+- tests/test_scanner.py 共 71 項通過。新增 12 組型態正例與零振幅反例、8 種指標輸出手算、前綴與價格線排除本棒，以及平盤、零量及非法期間。沿用原策略與跨週期檢查。
+- tests/scanner.spec.ts 桌機、手機共 6 項通過，包含不展開編輯器，直接選任一、新增孕線、切換全部、再加入趨勢線。完整回歸以同一 SHA 的 Actions 為準。
+- 2026-12-23 15:47 UTC 本機 Pages 產物 Chromium 390×844 觸控模擬，Binance BTCUSDT 和 ETHUSDT 各 300 根 1h。「突破壓力線 OR 多頭孕線」首輪 14.8 秒，兩檔最新收盤均不符合。BTC 12/22 21:00 UTC 確認收盤 47,054.6 高於前 20 棒壓力 45,917.1，前收 45,443.1。切換型態圖、事件回測、趨勢線、VWMA、CMO、ER、Vortex 掃描開圖成功。這是歷史案例，非報酬預測。未驗證實體 iPhone 或即時股票。未改交易權限。
+
 # Scanner 2 · 2026-12-23 台灣
 
 scan/market 基準 273b99c。正式驗收請按 release.json 的 commit 查 GitHub Actions M09.1 與 Build QuantLab Pages，另查 gh-pages 的 pages build and deployment。保留 27 原策略、既有行情資料與交易安全閘門。

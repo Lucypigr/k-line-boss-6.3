@@ -1,3 +1,4 @@
+import { humanLine } from "./ScanBuilder";
 import { seconds } from "./scanData";
 import { names } from "./Action";
 import { useState, useEffect, useRef } from "react";
@@ -29,6 +30,9 @@ const fmt = (v: number | null) =>
 const stamp = (v: number | null) =>
 	v ? new Date(v * 1000).toISOString().slice(0, 16).replace("T", " ") : "—";
 const refs: Record<string, number[]> = {
+	CMO: [-50, 0, 50],
+	ER: [0.5],
+	Vortex: [1],
 	MACD: [0],
 	KDJ: [20, 80],
 	Stochastic: [20, 80],
@@ -55,6 +59,7 @@ const operators: Record<string, string> = {
 	between: "介於",
 };
 function legend(line: Panel["lines"][number]) {
+	if (line.key === "Levels" || line.key === "TrendLine") return line.col;
 	if (line.key === "MACD")
 		return line.col === "macd"
 			? "DIF"
@@ -190,7 +195,7 @@ function Graph({
 		const rising =
 			p.op !== "down" &&
 			p.op !== "lt" &&
-			!/看跌|夜星|黑鴉|Down/.test(p.kind ?? p.candle ?? "");
+			!/看跌|夜星|黑鴉|空頭|烏雲|墓碑|黑色|Down/.test(p.kind ?? p.candle ?? "");
 		createSeriesMarkers(
 			series,
 			bars.flatMap(({ time }, i) => {
@@ -373,7 +378,7 @@ export function Evidence({ read }: { read: Reading }) {
 				{p.candle ??
 					(p.kind
 						? (names[p.kind] ?? p.kind)
-						: c.rule
+						: humanLine(c.rule)
 								.replace(/MACD.macd\(([^)]*)\)[^ ]*/, "DIF ($1)")
 								.replace(/MACD.signal\([^)]*\)[^ ]*/, "訊號線"))}
 			</b>
