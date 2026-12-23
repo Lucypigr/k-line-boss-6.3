@@ -59,3 +59,51 @@ test("lab offline research through normal entry and export", async ({
 	await root.getByText("下載完整報告 JSON").click();
 	expect((await download).suggestedFilename()).toContain("fade");
 });
+test("choose a per-slot RSI short and inspect a real worker fill on synthetic bars", async ({
+	page,
+	isMobile,
+}) => {
+	await page.goto("/");
+	await page
+		.getByRole("button", { name: "特殊策略實驗室", exact: true })
+		.first()
+		.click();
+	const root = page.locator(".labRoot");
+	const preset = root.getByRole("button", { name: "只空 RSI 超買" });
+	if (isMobile) await preset.tap();
+	else await preset.click();
+	await expect(root.getByLabel("每倉比例 %")).toHaveValue("5");
+	await expect(root.getByLabel("RSI 門檻")).toHaveValue("70");
+	await root.getByText("商品範圍與離線匯入").click();
+	const t = Date.UTC(2026, 2, 1) / 3600000;
+	const bars = Array.from({ length: 820 }, (_, i) => [
+		t - 72 + i,
+		100,
+		100 + i / 100,
+		10,
+		100,
+		103,
+		99,
+		100,
+		0,
+		1,
+		100,
+	]);
+	const db = Object.fromEntries(
+		Array.from({ length: 10 }, (_, i) => ["FIX" + i + "USDT", bars]),
+	);
+	await root
+		.locator("input[type=file]")
+		.setInputFiles({
+			name: "fixture.json",
+			mimeType: "application/json",
+			buffer: Buffer.from(JSON.stringify(db)),
+		});
+	await root.getByText("開始回測").click();
+	await expect(root.locator(".labReport")).toContainText("同輪再進場");
+	await root.getByText(/交易帳本/).click();
+	await expect(root.locator(".labTrade").first()).toContainText("RSI 100");
+	expect(
+		await root.evaluate((x) => x.scrollWidth <= x.clientWidth),
+	).toBeTruthy();
+});

@@ -1,7 +1,7 @@
 import { ArrowRight, FlaskConical, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { defaults, names, type Plan, type Result } from "./cross";
+import { defaults, singleRank, names, type Plan, type Result } from "./cross";
 import "./lab.css";
 type Output = {
 	report: Result;
@@ -96,6 +96,16 @@ function Report({ data }: { data: Output }) {
 					勝率: pct(r.win),
 					Sharpe: fmt(r.sharpe),
 					強平: r.liquidations,
+					...(singleRank(r.p.kind) && r.p.protect
+						? {
+								停損次數: r.log.filter((x) => x.event === "停損").length,
+								停利次數: r.log.filter((x) => x.event === "停利").length,
+								同輪再進場: r.reentries,
+							}
+						: {}),
+					...(singleRank(r.p.kind) && r.p.entry !== "all"
+						? { "RSI 未達": r.missed, "RSI 資料不足": r.insufficient }
+						: {}),
 					正收益月份: pct(
 						months.filter((x) => x[1] > 0).length / months.length,
 					),
@@ -139,7 +149,8 @@ function Report({ data }: { data: Output }) {
 				<details open>
 					<summary>同期間比較 · 依淨損益</summary>
 					<small>
-						相同本金與投入上限，現貨定投逐次投入，對沖分攤兩腿，實際曝險有別。
+						分倉與
+						RSI、停損設定只套用單邊漲跌榜，其他範本採整組投入比例。現貨定投逐次投入，對沖分攤兩腿，實際曝險有別。
 					</small>
 					{[...list]
 						.sort((x, y) => (y.net ?? -Infinity) - (x.net ?? -Infinity))
@@ -227,6 +238,12 @@ function Report({ data }: { data: Output }) {
 					>
 						<small>
 							{x.time} · {x.event}
+							{x.signal && (
+								<small>
+									訊號 {x.signal} {x.rsi != null && ` · RSI ${fmt(x.rsi)}`} ·
+									保證金 {fmt(x.margin)}
+								</small>
+							)}
 						</small>
 						{x.s} · {x.q}{" "}
 						<small>
@@ -266,6 +283,30 @@ export default function Lab({ web }: { web: boolean }) {
 		worker.current?.terminate();
 		run(false);
 		msg("已取消，已快取行情可重用");
+	}
+	function preset(filter: boolean) {
+		set({
+			...p,
+			kind: "fade",
+			n: 10,
+			look: 24,
+			hold: 24,
+			step: 24,
+			clock: 8,
+			perSlot: true,
+			slotPct: 5,
+			entry: filter ? "above" : "all",
+			period: 14,
+			threshold: 70,
+			protect: true,
+			stop: 2,
+			reward: 2,
+			retry: true,
+			retain: false,
+			weight: "equal",
+		});
+		save(undefined);
+		msg("");
 	}
 	function start() {
 		save(undefined);
@@ -401,8 +442,105 @@ export default function Lab({ web }: { web: boolean }) {
 											{field("start", "開始日", "date")}
 											{field("end", "結束日・平倉", "date")}
 											{field("n", "每側商品數")}
-											{field("percent", "投入比例 %")}
+											{singleRank(p.kind) && p.perSlot
+												? field("slotPct", "每倉比例 %")
+												: field("percent", "投入比例 %")}
 										</div>
+										{singleRank(p.kind) && (
+											<>
+												<div className="labQuick">
+													<small>快速套用 · 做空漲幅榜</small>
+													<div className="scanGrid">
+														<button type="button" onClick={() => preset(false)}>
+															前 10 全開
+														</button>
+														<button type="button" onClick={() => preset(true)}>
+															只空 RSI 超買
+														</button>
+													</div>
+												</div>
+												<details
+													open={p.perSlot || p.protect || p.entry !== "all"}
+												>
+													<summary>分倉、入場與停損停利</summary>
+													<label>
+														<input
+															type="checkbox"
+															checked={p.perSlot}
+															onChange={(e) =>
+																set({ ...p, perSlot: e.target.checked })
+															}
+														/>{" "}
+														每倉固定比例
+													</label>
+													{p.perSlot && (
+														<small>
+															每倉約 {fmt((p.capital * p.slotPct) / 100)} USDT ×
+															最多 {p.n} 倉，合計上限 {fmt(p.slotPct * p.n)}
+															%。未入場資金保留。
+														</small>
+													)}
+													<label>
+														入場條件
+														<select
+															value={p.entry}
+															onChange={(e) =>
+																set({ ...p, entry: e.target.value })
+															}
+														>
+															<option value="all">排名入選就開倉</option>
+															<option value="above">RSI 超買 ≥ 門檻</option>
+															<option value="below">RSI 超賣 ≤ 門檻</option>
+														</select>
+													</label>
+													{p.entry !== "all" && (
+														<>
+															<div className="scanGrid">
+																{field("period", "RSI 期數 · 1h")}
+																{field("threshold", "RSI 門檻")}
+															</div>
+															<small>
+																先取榜單，再逐小時檢查已收盤
+																RSI。只開符合者，不以榜外商品遞補。
+															</small>
+														</>
+													)}
+													<label>
+														<input
+															type="checkbox"
+															checked={p.protect}
+															onChange={(e) =>
+																set({ ...p, protect: e.target.checked })
+															}
+														/>{" "}
+														各倉獨立停損停利
+													</label>
+													{p.protect && (
+														<>
+															<div className="scanGrid">
+																{field("stop", "停損幅度 %")}
+																{field("reward", "停利倍數 R")}
+															</div>
+															<small>
+																風險 1：報酬 {p.reward}，停利{" "}
+																{fmt(p.stop * p.reward)}
+																%。依標記價模擬，跳空、滑價與費用會改變實際盈虧。
+															</small>
+															<label>
+																<input
+																	type="checkbox"
+																	checked={p.retry}
+																	onChange={(e) =>
+																		set({ ...p, retry: e.target.checked })
+																	}
+																/>{" "}
+																停損後重新檢查，符合再入場
+															</label>
+														</>
+													)}
+												</details>
+											</>
+										)}
 										<small>
 											台灣 {p.clock}:00 讀取前 {p.look}{" "}
 											小時已收盤行情，下一小時開盤模擬成交。本金{" "}
@@ -471,7 +609,10 @@ export default function Lab({ web }: { web: boolean }) {
 											<label>
 												分配
 												<select
-													value={p.weight}
+													disabled={singleRank(p.kind) && p.perSlot}
+													value={
+														singleRank(p.kind) && p.perSlot ? "equal" : p.weight
+													}
 													onChange={(e) =>
 														set({ ...p, weight: e.target.value })
 													}

@@ -5,6 +5,7 @@ import {
 	simulate,
 	names,
 	hour,
+	warmup,
 	windowOf,
 } from "./cross";
 const progress = (status: string) => postMessage({ status });
@@ -49,7 +50,7 @@ async function load(p: Plan, compare: boolean) {
 	];
 	if (!syms.length || !syms.every((s) => /^[A-Z0-9]{1,30}USDT$/.test(s)))
 		throw Error("請輸入 USDT 商品代號");
-	if (syms.length * (b + 2 - a + p.look) > 350000)
+	if (syms.length * (b + 2 - a + warmup(p)) > 350000)
 		throw Error("超過手機預算，請分期或使用離線工具");
 	const data: Tape = {};
 	const spot = compare || ["hold", "dca", "carry"].includes(p.kind);
@@ -58,7 +59,7 @@ async function load(p: Plan, compare: boolean) {
 	for (const [i, s] of syms.entries()) {
 		const rows: Tape[string] = [];
 		data[s] = rows;
-		for (let t = a - p.look; t <= b + 1; t += 960) {
+		for (let t = a - warmup(p); t <= b + 1; t += 960) {
 			progress(
 				`下載 ${i + 1} / ${syms.length} · ${s} · ${new Date(t * hour).toISOString().slice(0, 10)}`,
 			);

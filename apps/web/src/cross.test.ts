@@ -153,3 +153,85 @@ test("continuation cash, month boundary and observation split reconcile", () => 
 	expect(r.oos).toBeCloseTo(r.cash / 1003 - 1);
 	expect(r.curve).toHaveLength(3);
 });
+const slot = {
+	...plan,
+	end: "2026-03-02",
+	perSlot: true,
+	protect: true,
+	retry: true,
+};
+test("ten simultaneous shorts reserve five percent per name without leverage", () => {
+	const db = prepare(
+		Object.fromEntries(
+			Array.from({ length: 10 }, (_, i) => ["S" + i + "USDT", bars()]),
+		),
+	);
+	const openings = simulate(db, { ...slot, n: 10 }).log.filter(
+		(x) => x.event === "建倉",
+	);
+	expect(openings).toHaveLength(10);
+	expect(openings.every((x) => x.margin === 50 && x.q === -0.5)).toBe(true);
+	expect(() => simulate(db, { ...slot, n: 21 })).toThrow(/每倉比例/);
+});
+test("stop wins a tie and only reopens after the next confirmed signal", () => {
+	const a = bars(90);
+	a[25][5] = 103;
+	a[25][6] = 94;
+	const r = run(a, bars(), slot);
+	expect(r.log[1]).toMatchObject({ event: "停損", price: 102, pnl: -1 });
+	expect(r.log[2]).toMatchObject({
+		event: "建倉",
+		time: "2026-03-01 11:00",
+		signal: "2026-03-01 10:00",
+	});
+	expect(r.reentries).toBe(1);
+	expect(run(a, bars(), { ...slot, retry: false }).trades).toBe(1);
+});
+test("short takes twice the stop distance and does not re-enter after profit", () => {
+	const a = bars(90);
+	a[25][6] = 95;
+	const r = run(a, bars(), slot);
+	expect(r.log[1]).toMatchObject({ event: "停利", price: 96, pnl: 2 });
+	expect(r.trades).toBe(1);
+});
+test("gap through stop, long protection and cash reconcile", () => {
+	const a = bars(90);
+	a[26][4] = 105;
+	a[26][5] = 106;
+	expect(run(a, bars(), slot).log[1]).toMatchObject({
+		event: "停損",
+		price: 105,
+	});
+	const r = run(a, bars(), { ...slot, kind: "follow" });
+	expect(r.log[1]).toMatchObject({ event: "停利", price: 105 });
+	expect(r.cash).toBeCloseTo(1002.5);
+});
+test("RSI filters inside the selected ranks without concentrating unused funds", () => {
+	const a = bars(90),
+		b = bars(110);
+	for (let i = 0; i < 24; i++) {
+		a[i][2] = 80 + i;
+		b[i][2] = 130 - i;
+	}
+	const r = run(a, b, { ...slot, n: 2, entry: "above" });
+	expect(r.log[0]).toMatchObject({ s: "AUSDT", rsi: 100, margin: 50 });
+	expect(r.log.some((x) => x.s === "BUSDT")).toBe(false);
+	expect(r.missed).toBeGreaterThan(0);
+});
+test("Wilder seed includes only closed bars, flat prices do not pass", () => {
+	const a = bars(90);
+	a[21][2] = 100;
+	a[22][2] = 104;
+	a[23][2] = 103;
+	a[24][2] = 20;
+	const r = run(a, bars(), {
+		...slot,
+		entry: "above",
+		period: 2,
+		threshold: 60,
+	});
+	expect(r.log[0].rsi).toBeCloseTo((100 * 2) / 3);
+	expect(() => run(bars(), bars(), { ...slot, entry: "above" })).toThrow(
+		/資料不足/,
+	);
+});

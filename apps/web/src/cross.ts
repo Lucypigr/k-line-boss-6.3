@@ -41,6 +41,15 @@ export const defaults = {
 	capital: 10000,
 	n: 10,
 	percent: 100,
+	perSlot: false,
+	slotPct: 5,
+	entry: "all",
+	period: 14,
+	threshold: 70,
+	protect: false,
+	stop: 2,
+	reward: 2,
+	retry: false,
 	look: 24,
 	hold: 24,
 	step: 24,
@@ -74,6 +83,41 @@ export const defaults = {
 	>,
 };
 export type Plan = typeof defaults;
+export function singleRank(kind: Kind) {
+	return ["fade", "follow", "dip", "weak"].includes(kind);
+}
+export function warmup(p: Plan) {
+	return singleRank(p.kind) && p.entry !== "all"
+		? Math.max(p.look, 5 * p.period + 1)
+		: p.look;
+}
+// Seed with a fixed start so REST and longer imported histories give the same signals.
+function oscillator(rows: Map<number, Bar>, start: number, n: number) {
+	let prev = 0,
+		gain = 0,
+		loss = 0,
+		count = 0,
+		last = -Infinity;
+	return (signal: number) => {
+		for (let j = Math.max(last + 1, start); j < signal; j++) {
+			const price = rows.get(j)?.[2];
+			last = j;
+			if (!price) {
+				prev = gain = loss = count = 0;
+				continue;
+			}
+			if (prev) {
+				const d = price - prev;
+				count++;
+				const keep = count <= n ? 1 : (n - 1) / n;
+				gain = gain * keep + Math.max(0, d);
+				loss = loss * keep + Math.max(0, -d);
+			}
+			prev = price;
+		}
+		return count < n || gain + loss === 0 ? null : (100 * gain) / (gain + loss);
+	};
+}
 export function windowOf(p: Plan) {
 	const from = (s: string) => Date.parse(s + "T00:00Z") / hour + p.clock - 8;
 	const a = from(p.start),
@@ -91,7 +135,7 @@ export function windowOf(p: Plan) {
 		if (!Number.isInteger(v) || v < 1 || v > 87600)
 			throw Error("數量、時數、種子需為正整數");
 	if (
-		a - p.look < Date.UTC(2026, 0, 1) / hour &&
+		a - warmup(p) < Date.UTC(2026, 0, 1) / hour &&
 		b + 2 > Date.UTC(2025, 9, 1) / hour
 	)
 		throw Error("跨入 M07 封存期間，請更改日期");
@@ -111,6 +155,25 @@ export function windowOf(p: Plan) {
 		Math.max(p.fee, p.spotFee, p.slip) >= 10000
 	)
 		throw Error("請檢查時間、比例、資金及成本");
+	if (singleRank(p.kind)) {
+		if (p.perSlot && (!(p.slotPct > 0) || p.slotPct * p.n > 100 + 1e-9))
+			throw Error("每倉比例 × 商品數須在 0 到 100% 內");
+		if (
+			!["all", "above", "below"].includes(p.entry) ||
+			(p.entry !== "all" &&
+				(!Number.isInteger(p.period) ||
+					p.period < 2 ||
+					p.period > 500 ||
+					!(p.threshold >= 0 && p.threshold <= 100)))
+		)
+			throw Error("RSI 期數限 2–500，門檻限 0–100");
+		if (
+			p.protect &&
+			(!(p.stop > 0 && p.stop < 100) ||
+				!(p.reward > 0 && p.stop * p.reward < 100))
+		)
+			throw Error("停損及停利幅度須大於 0 且小於 100%");
+	}
 	for (const rows of Object.values(p.rules)) {
 		for (const r of rows)
 			if (
@@ -177,10 +240,44 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 	].includes(k);
 	const slots = p.n * (dual ? 2 : 1);
 	const book = new Set<Position>();
+	const ranked = singleRank(k),
+		fixed = ranked && p.perSlot,
+		filtered = ranked && p.entry !== "all",
+		protectedTrade = ranked && p.protect;
+	const fraction = fixed ? p.slotPct * slots : p.percent;
+	const oscillators = new Map(
+		[...db].map(([s, rows]) => [s, oscillator(rows, a - warmup(p), p.period)]),
+	);
+	const stopped = new Map<string, number>(),
+		entered = new Set<string>();
+	let missed = 0,
+		insufficient = 0,
+		reentries = 0;
+	function bracket(
+		x: Position,
+		t: number,
+		mark: number,
+		favorable: number,
+		gap = false,
+	) {
+		if (!protectedTrade) return false;
+		const side = Math.sign(x.q),
+			stop = x.price * (1 - (side * p.stop) / 100),
+			take = x.price * (1 + (side * p.stop * p.reward) / 100);
+		const hit = (mark - stop) * side <= 0;
+		if (!hit && (favorable - take) * side < 0) return false;
+		// An opening gap must not be filled at the old stop. Same-bar ties favor the stop.
+		const price = gap ? mark : hit ? stop : take;
+		exit(x, t, hit ? "停損" : "停利", price, 0);
+		if (hit) stopped.set(x.s, t);
+		return true;
+	}
 	const log: {
 		time: string;
 		s: string;
 		event: string;
+		rsi?: number | null;
+		signal?: string;
 		q: number;
 		price: number;
 		spot: number;
@@ -372,6 +469,10 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 				throw Error(date(t) + " " + s + " 持倉行情缺漏，停止估值");
 			return r;
 		};
+		if (rebalance) {
+			entered.clear();
+			stopped.clear();
+		}
 		const nextSymbols = new Map(next.map((x) => [x.s, x.side]));
 		for (const x of book) {
 			const settle = rule(x.s, t)?.settle;
@@ -405,6 +506,7 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 				exit(x, t, "強平", r[4], hedge ? r[10]! : 0);
 				continue;
 			}
+			if (bracket(x, t, r[4], r[4], true)) continue;
 			const expired =
 				!cashOnly &&
 				!k.startsWith("week") &&
@@ -438,7 +540,10 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 		}
 		const nav = value();
 		if (t === cut + 1) splitValue = nav;
-		if (rebalance && nav > 0) {
+		if (
+			(rebalance || ((filtered || (protectedTrade && p.retry)) && t < b + 1)) &&
+			nav > 0
+		) {
 			const weights = next.map((x, idx) =>
 				k === "random" || p.weight === "equal"
 					? 1
@@ -449,16 +554,41 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 			const sum = weights.reduce((x, y) => x + y, 0);
 			const available = Math.max(
 				0,
-				Math.min(cash, (nav * p.percent) / 100 - (nav - cash)),
+				Math.min(cash, (nav * fraction) / 100 - (nav - cash)),
 			);
-			const target = (nav * p.percent) / 100;
+			const target = (nav * fraction) / 100;
 			const budgets = next.map((x, i) =>
 				!cashOnly && [...book].some((y) => y.s === x.s)
 					? 0
-					: k === "dca"
-						? (p.capital * p.percent) / 100 / schedule.length / p.n
-						: (target * weights[i]) / sum,
+					: fixed
+						? (nav * p.slotPct) / 100
+						: k === "dca"
+							? (p.capital * p.percent) / 100 / schedule.length / p.n
+							: (target * weights[i]) / sum,
 			);
+			const signals = next.map(({ s }, i) => {
+				if (!budgets[i]) return null;
+				const at = stopped.get(s);
+				if (
+					(at !== undefined && (!p.retry || t <= at)) ||
+					(at === undefined && entered.has(s) && !rebalance)
+				) {
+					budgets[i] = 0;
+					return null;
+				}
+				if (!filtered) return null;
+				const rsi = oscillators.get(s)!(t - 1);
+				if (rsi === null) {
+					insufficient++;
+					budgets[i] = 0;
+				} else if (
+					p.entry === "above" ? rsi < p.threshold : rsi > p.threshold
+				) {
+					missed++;
+					budgets[i] = 0;
+				}
+				return rsi;
+			});
 			const scale = Math.min(
 				1,
 				available / (budgets.reduce((x, y) => x + y, 0) || 1),
@@ -502,6 +632,8 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 					funding: 0,
 					slip,
 				});
+				if (stopped.delete(s)) reentries++;
+				entered.add(s);
 				cash -= cost + margin + qty * spot;
 				fees += cost;
 				slippage += slip;
@@ -509,6 +641,7 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 					time: date(t),
 					s,
 					event: "建倉",
+					...(ranked ? { signal: date(t - 1), rsi: signals[i] } : {}),
 					q,
 					price,
 					spot,
@@ -529,7 +662,7 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 					liquidations++;
 					// The hour extreme becomes known only at its close.
 					exit(x, t + 1, "強平", worst, hedge ? rowAtNextSpot(x.s, t + 1) : 0);
-				}
+				} else bracket(x, t + 1, worst, x.q > 0 ? r[5] : r[6]);
 			}
 		peak = Math.max(peak, equity);
 		dd = Math.max(dd, 1 - equity / peak);
@@ -550,6 +683,9 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 	if (!trades)
 		throw Error(
 			"無完整交易，請檢查商品數、暖機、費率或資金門檻。" +
+				(filtered
+					? `RSI 未達 ${missed} 次，資料不足 ${insufficient} 次。`
+					: "") +
 				[...warnings].slice(0, 2).join(" "),
 		);
 	months[month] = cash / base - 1;
@@ -562,6 +698,9 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 	);
 	return {
 		p,
+		missed,
+		insufficient,
+		reentries,
 		curve,
 		months,
 		decisions,

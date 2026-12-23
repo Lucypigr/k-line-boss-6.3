@@ -1,3 +1,7 @@
+# 特殊策略實驗室 · 分倉與 RSI · 2026-12-24 台灣
+
+scan/market 從 2d23a3b 接續。#lab 的單邊漲跌榜新增「前 10 全開」「只空 RSI 超買」，可設定每倉比例、逐倉停損停利與停損後再次檢查。原設定預設關閉新規則。詳見 docs/LAB.md、docs/VERIFICATION_LAB.md。歷史模擬限定，未接交易服務。
+
 # 特殊策略實驗室 · Lab 1 · 2026-12-24 台灣
 
 scan/market 由 03a327a 接續。平台 v0.9.1，#lab 與市場掃描器並列。14 個研究範本、整點多空模擬、費率對沖及本機批次比較。Pages 可直接讀公開資料，私人工作站離線匯入。詳見 docs/LAB.md 與 docs/VERIFICATION_LAB.md。有限樣本與簡化規格，禁止接真實帳戶，保留舊簽章和 M07 封存區間。公告以同 SHA 的 Actions 與線上 release.json 為準。

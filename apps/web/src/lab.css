@@ -96,3 +96,19 @@ button.scanEntry.labEntry,
 		display: none;
 	}
 }
+.labQuick {
+	padding: 10px 0 14px;
+}
+.labQuick small {
+	margin-bottom: 7px;
+}
+.labRoot .labQuick button {
+	font-size: 14px;
+	color: #79e9d2;
+	border: 1px solid #2c756d;
+	background: #103530;
+	border-radius: 10px;
+}
+.labRoot details label:has(input[type="checkbox"]) {
+	padding: 10px 0;
+}
