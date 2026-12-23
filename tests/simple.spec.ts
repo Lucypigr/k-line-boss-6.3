@@ -79,7 +79,10 @@ test("guided search, isolation, archive and portable report", async ({
 		timeout: 15000,
 	});
 	await press("交易管理");
-	await expect(page.getByText("尚未開放", { exact: true })).toHaveCount(2);
+	await expect(page.getByText("RESEARCH · 未連接")).toBeVisible();
+	await expect(page.locator(".spot option[value^=LIVE]:disabled")).toHaveCount(
+		2,
+	);
 	await press("專業模式");
 	await expect(page.getByText("工作站運作正常")).toBeVisible();
 	await page.reload();
@@ -90,13 +93,11 @@ test("guided search, isolation, archive and portable report", async ({
 	await expect(page.locator("#title")).toContainText(symbol);
 	await expect(page.locator("#metrics")).toContainText("淨報酬率");
 	await fits();
-	await page
-		.locator("#file")
-		.setInputFiles({
-			name: "bad.json",
-			mimeType: "application/json",
-			buffer: Buffer.from("{}"),
-		});
+	await page.locator("#file").setInputFiles({
+		name: "bad.json",
+		mimeType: "application/json",
+		buffer: Buffer.from("{}"),
+	});
 	await expect(page.getByRole("alert")).toContainText("無法讀取");
 	await expect(page.locator("#result")).toBeHidden();
 	expect(errors).toEqual([]);

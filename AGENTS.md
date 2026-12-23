@@ -22,3 +22,5 @@ M08 先讀 docs/MARKET_RULES.md、CORPORATE_ACTIONS.md、VERIFICATION_M08.md。�
 M09 先讀 docs/REGIME_SPEC.md、ADVANCED_RESEARCH_SPEC.md、VERIFICATION_M09.md。Regime 只看確認資料，變更要重驗截斷、多週期、遲滯、風控及 M07。配對、因子、微結構、事件僅在可驗證的資料精度下研究，不得接單邊績效。新增資料或分析須記錄接觸區間。保留先前證據與研究，不得上傳本機行情與實驗。維持 RESEARCH，live 固定 false。
 
 M09.1 先讀 docs/VERIFICATION_M09_1.md。回歸需同時測預設簡易與專業模式。引導任務只執行 study，不得自動解鎖正式樣本。Pages 依 docs/PAGES.md 發布網頁版與報告閱讀器，不含任何報告或本機資料。
+
+Trading 1 限 trading/spot。先讀 docs/TRADING.md、SECURITY.md、VERIFICATION_TRADING.md。公開 Pages 限研究。開發與 CI 禁止使用帳戶或送出真實委託，簽名測試僅限隔離替身。保留研究簽章、提名與使用紀錄。禁止提交 local/、授權碼、帳戶或憑證。

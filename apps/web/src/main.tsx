@@ -1,3 +1,4 @@
+import Trading from "./Trading";
 import {
 	Activity,
 	ArrowLeftRight,
@@ -341,7 +342,7 @@ function App() {
 					<Clock />
 					<span className="mode">
 						<FlaskConical />
-						研究模式
+						{page === 7 ? "獨立交易工作階段" : "研究模式"}
 					</span>
 				</header>
 				<article className={page === 9 ? "chartPage" : undefined}>
@@ -365,6 +366,8 @@ function App() {
 						<div className="empty" role="status">
 							正在讀取工作站狀態…
 						</div>
+					) : page === 7 ? (
+						<Trading />
 					) : page === 5 ? (
 						<Suspense fallback={<p>載入市場狀態…</p>}>
 							<Advanced

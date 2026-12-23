@@ -1,3 +1,4 @@
+import Trading from "./Trading";
 import {
 	lazy,
 	Suspense,
@@ -17,14 +18,12 @@ import {
 	ChevronRight,
 	PanelsTopLeft,
 	SlidersHorizontal,
-	ShieldCheck,
 	Download,
 	ArrowLeft,
 	Layers3,
 	Database,
 	Play,
 	FolderOpen,
-	Lock,
 	Activity,
 	Clock3,
 	Save,
@@ -661,7 +660,7 @@ export default function Simple({
 				<div className="gLine top91">
 					<small>
 						<i />
-						本機工作站　/　僅限研究
+						本機工作站　/　{page === 3 ? "現貨交易" : "僅限研究"}
 					</small>
 					<small>簡易模式　v{version}</small>
 				</div>
@@ -1161,19 +1160,8 @@ export default function Simple({
 							{page === 3 && (
 								<>
 									<h1>交易管理</h1>
+									<Trading />
 									<div className="deskCard">
-										<h2>
-											<ShieldCheck />
-											僅供研究
-										</h2>
-										<p>不會連接券商、交易帳戶或發送訂單。</p>
-										{["模擬交易", "實盤交易"].map((x) => (
-											<div className="list91" key={x}>
-												<Lock />
-												<div>{x}</div>
-												<span>尚未開放</span>
-											</div>
-										))}
 										<button type="button" onClick={() => go(1)}>
 											前往歷史回測 <ArrowRight />
 										</button>

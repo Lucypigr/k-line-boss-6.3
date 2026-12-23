@@ -39,7 +39,13 @@ test("workstation and all centers", async ({ page, isMobile }, info) => {
 				name:
 					name === "市場中心"
 						? /美股日線資料庫/
-						: ["回測中心", "策略工坊", "研究中心", "市場狀態"].includes(name)
+						: [
+									"回測中心",
+									"策略工坊",
+									"研究中心",
+									"市場狀態",
+									"交易中心",
+								].includes(name)
 							? new RegExp(`^${name}$`)
 							: /尚未實作/,
 			}),

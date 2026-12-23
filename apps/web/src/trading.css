@@ -1,0 +1,125 @@
+.spot {
+	color: #edf5ff;
+	max-width: 1060px;
+	min-width: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	margin: 18px 0;
+	overflow-wrap: anywhere;
+	font-variant-numeric: tabular-nums;
+}
+.spot .spotBox,
+.spotTop {
+	border: 1px solid #2b4053;
+	background: #111e2c;
+	padding: clamp(14px, 2vw, 24px);
+	border-radius: 16px;
+}
+.spotTop,
+.spot h3,
+.spot strong,
+.spot button {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.spotTop {
+	justify-content: space-between;
+	color: #67e6ce;
+	position: sticky;
+	top: 66px;
+	z-index: 3;
+	background: #112b32;
+}
+.spot h3 {
+	font-size: 18px;
+	margin: 0 0 12px;
+}
+.spotGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+	gap: 16px;
+	margin: 16px 0;
+}
+.spot .spotGrid label,
+.spot small,
+.spot p {
+	display: block;
+	font-size: 14px;
+	color: #aac0d3;
+	line-height: 1.6;
+}
+.spot .spotGrid strong {
+	font-size: 19px;
+}
+.spot input,
+.spot select,
+.spot button {
+	font: inherit;
+	color: inherit;
+	background: #0a1420;
+	border: 1px solid #354c62;
+	padding: 10px;
+	border-radius: 10px;
+	min-height: 46px;
+	min-width: 0;
+	width: 100%;
+	font-size: 16px;
+	margin: 5px 0;
+}
+.spot button {
+	width: auto;
+	background: #1d364a;
+	display: inline-flex;
+	margin-right: 6px;
+	font-size: 14px;
+	font-weight: 600;
+}
+.spot button.action {
+	background: #65e1c4;
+	color: #052826;
+}
+.spot button.panic {
+	background: #752635;
+	border-color: #f47887;
+	color: white;
+}
+.spot [role="alert"] {
+	background: #452927;
+	color: #ffceba;
+	padding: 12px;
+	margin: 0;
+	border-radius: 10px;
+}
+.spot summary,
+.spotRow,
+.ticket {
+	padding: 13px 0;
+	border-top: 1px solid #304355;
+	line-height: 1.6;
+	font-size: 14px;
+	cursor: pointer;
+}
+@media (max-width: 600px) {
+	.spotGrid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+	.spot .spotGrid strong {
+		font-size: 16px;
+	}
+	.spotTop {
+		padding: 9px;
+		font-size: 13px;
+	}
+	.spot .spotTop button {
+		font-size: 13px;
+		min-height: 44px;
+		margin: 0;
+	}
+	.spot .spotBox {
+		padding: 14px;
+	}
+}

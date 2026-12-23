@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from packages.equity.providers import PROVIDERS
 
+from . import trading
 from .advanced import advanced_router
 from .backtest import backtest_router
 from .chart import chart_router
@@ -26,21 +27,26 @@ BASE = Path(__file__).resolve().parents[2]
 VERSION = json.loads((BASE / "package.json").read_text())["version"]
 
 
-def create_app(root):
+def create_app(root, desk=None):
+    desk = desk or trading.Desk(root)
+
     @asynccontextmanager
     async def lifespan(app):
         migrate(root)
         setup(root)
         setup_evidence(root)
         manager = Manager(root)
+        desk.start()
         manager.thread.start()
         try:
             yield
         finally:
+            desk.close()
             manager.stop.set()
             manager.thread.join(timeout=10)
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.include_router(trading.router(desk))
     app.include_router(guided_router(root))
     app.include_router(advanced_router(root))
     app.include_router(market_router(root))
@@ -62,9 +68,14 @@ def create_app(root):
             )
         ):
             return JSONResponse({"detail": "access_denied"}, 403)
+        if request.url.path.startswith("/api/trading") and request.headers.get(
+            "origin", str(request.base_url).rstrip("/")
+        ) != str(request.base_url).rstrip("/"):
+            return JSONResponse({"detail": "access_denied"}, 403)
         if request.method == "POST" and request.url.path in (
             "/api/backtests",
             "/api/guided",
+            "/api/trading",
             "/api/research",
             "/api/evidence",
             "/api/strategies",

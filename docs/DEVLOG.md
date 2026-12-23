@@ -38,3 +38,6 @@ m08/markets a14deda → m09/regimes。市場狀態頁接通確認時序、方向
 ## 2026-12-23 · Pages v0.9.1
 根頁更新為四入口網頁版，支援現貨圖表、27 個策略、瀏覽器事件式回測和裝置內保存。保留 m03/ 與 m09-1/。GitHub Actions 建置及部署說明見 docs/PAGES.md。工作站維持 RESEARCH、live=false。
 Windows 舊市場狀態驗收兩次逾時，修正工作站每個日分區重建 DuckDB 連線的成本。19 個行情測試及原雙尺寸案例通過。保留原版本凍結證據，詳見 docs/PAGES.md。
+
+# 2026-12-23（台灣）Trading 1
+由 41b9974 建立 trading/spot。簡易交易管理與專業交易中心接入 apps/api/trading。研究版本不變。獨立交易 SQLite、公開行情模擬、專戶簽名、提名與授權、斷線查單及停止。公開與測試網各 999 根已收盤分鐘線，兩次隔離模擬均完成買賣。Linux 本機 254 Python、5 Vitest、26 E2E 通過，見 docs/VERIFICATION_TRADING.md。無實盤送單、無帳戶、無付費服務。Pages 維持公開研究站，交易只供本機使用。

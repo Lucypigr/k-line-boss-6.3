@@ -1,3 +1,6 @@
+# Trading 1 · 2026-12-23 台灣
+trading/spot 從 m09.1/workstation 41b9974 延續。研究平台版本維持 v0.9.1，保留 M07 驗證簽章、main 和 Pages。依 README 備份安裝後開啟交易管理 → PAPER → 連接並核對 → 開始模擬。程式在 apps/api/trading 及 apps/web/src/Trading.tsx。核對同 SHA Actions 及 docs/VERIFICATION_TRADING.md。簽名交易環境尚待使用者設定及自行核帳，先讀 docs/TRADING.md。不要在開發與 CI 啟用帳戶。
+
 # QuantLab M09.1 · v0.9.1
 2026-12-23 台灣。m09.1/workstation 自 m09/regimes ec30daf。請以本分支 HEAD 及同 SHA 的 M09.1 Actions 為準。啟動前停機備份 local/，依 README 更新。簡易市場分析 → 選擇策略 → 一鍵研究 → 詳細研究證據 → 儲存策略。專業模式可直達對應紀錄。見 docs/VERIFICATION_M09_1.md、ADR 0011。
 
