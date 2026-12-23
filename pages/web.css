@@ -1,0 +1,34 @@
+.reader,
+.periods {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.reader {
+	color: var(--mint);
+	font-size: 14px;
+	text-decoration: none;
+}
+.periods {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.periods button {
+	padding: 4px;
+}
+.periods [aria-pressed="true"] {
+	border-color: var(--mint);
+	color: var(--mint);
+	background: #123932;
+}
+.easy small {
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+.guided input,
+.guided select {
+	font-size: 16px;
+}
+.easy a {
+	overflow-wrap: anywhere;
+}

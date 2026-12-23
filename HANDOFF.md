@@ -29,3 +29,6 @@ M06 研究 1，BTCUSDT #413 及 ETHUSDT #22 均淘汰。2025-10-01 至 12-31 兩
 packages/price_action 是唯一辨識核心，packages/strategy/evaluate.py 對齊收盤訊號，apps/api/chart.py、backtest.py 提供圖表及下載。React Action、Charts、Plot 和 RuleEditor 消費同一登錄表。規則詳見 docs/PRICE_ACTION_SPEC.md。乾淨回歸 180 項通過，python -m scripts.verify_action 核對 90,768 根、96 組雙引擎，詳見 docs/VERIFICATION_M05.md。型態為研究定義，不提供獲利承諾。
 
 後續核對候選 SHA 的 Actions，實體 iPhone、Safari 尚待實測。無人工標註的真實辨識準確率。維持 RESEARCH，live=false。未合併、未部署。停在 M05，不啟動 M06 或實盤。
+
+## 2026-12-23 · Pages v0.9.1
+根頁更新為四入口網頁版，支援現貨圖表、27 個策略、瀏覽器事件式回測和裝置內保存。保留 m03/ 與 m09-1/。GitHub Actions 建置及部署說明見 docs/PAGES.md。工作站維持 RESEARCH、live=false。

@@ -1,0 +1,40 @@
+name: Build QuantLab Pages
+on:
+  push:
+    branches: [m09.1/workstation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: python -m pip install -r requirements.txt
+      - run: python pages/build.py
+      - uses: actions/checkout@v5
+        with:
+          ref: 8d59de951caba116a92e0d5ff6dedf01022d27d7
+          path: archive
+          persist-credentials: false
+      - name: Preserve M03 under a separate URL and verify public bundle
+        run: |
+          mkdir pages/dist/m03
+          cp -r archive/{assets,index.html,icon.svg,runtime.json,registry.json,worker.js,LICENSE,THIRD_PARTY_NOTICES.md} pages/dist/m03/
+          node pages/check.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quantlab-pages
+          path: pages/dist
+          include-hidden-files: true
+          if-no-files-found: error
