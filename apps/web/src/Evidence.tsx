@@ -638,7 +638,7 @@ export default function EvidenceCenter({ initialId }: { initialId?: number }) {
 		[history, list] = useState<History[]>([]),
 		[p, set] = useState<Rule>(),
 		[e, show] = useState<Evidence>(),
-		[busy, lock] = useState(false),
+		[busy, lock] = useState(true),
 		[error, warn] = useState(""),
 		[ack, agree] = useState(false);
 	const j = studies.find((x) => x.id === p?.experiment);
@@ -656,16 +656,31 @@ export default function EvidenceCenter({ initialId }: { initialId?: number }) {
 		if (id) show(await api<Evidence>(`${root}/${id}`));
 	}
 	useEffect(() => {
+		let active = true;
+		lock(true);
 		Promise.all([api<Study[]>("/api/research"), api<History[]>(root)])
 			.then(async ([jobs, h]) => {
 				const done = jobs.filter((x) => x.status === "done");
+				// Commit the first selection with its history. A slow detail response
+				// must never replace a new registration while the user is typing.
+				const record = h.length
+					? await api<Evidence>(`${root}/${initialId ?? h[0].id}`)
+					: undefined;
+				if (!active) return;
 				setStudies(done);
 				list(h);
-				if (done.length) set(initial(done[0]));
-				if (h.length)
-					show(await api<Evidence>(`${root}/${initialId ?? h[0].id}`));
+				set(done.length ? initial(done[0]) : undefined);
+				show(record);
 			})
-			.catch((x) => warn(String(x)));
+			.catch((x) => {
+				if (active) warn(String(x));
+			})
+			.finally(() => {
+				if (active) lock(false);
+			});
+		return () => {
+			active = false;
+		};
 	}, [initialId]);
 	useEffect(() => {
 		if (!e?.stage.startsWith("running-")) return;
@@ -699,6 +714,7 @@ export default function EvidenceCenter({ initialId }: { initialId?: number }) {
 				</h1>
 				<button
 					type="button"
+					disabled={busy}
 					onClick={() => {
 						show(undefined);
 						agree(false);
@@ -712,13 +728,18 @@ export default function EvidenceCenter({ initialId }: { initialId?: number }) {
 			<div className="rxLine">
 				<select
 					aria-label="證據紀錄"
+					disabled={busy}
 					value={e?.id ?? ""}
 					onChange={(x) => {
 						agree(false);
 						warn("");
 						const id = Number(x.target.value);
-						if (id) void refresh(id).catch((x) => warn(String(x)));
-						else show(undefined);
+						if (id) {
+							lock(true);
+							void refresh(id)
+								.catch((x) => warn(String(x)))
+								.finally(() => lock(false));
+						} else show(undefined);
 					}}
 				>
 					<option value="">未驗證 · 預先登記</option>
@@ -789,6 +810,7 @@ export default function EvidenceCenter({ initialId }: { initialId?: number }) {
 						)}
 						<button
 							type="button"
+							disabled={busy}
 							onClick={() => {
 								set({ ...e.protocol, parent: e.id });
 								show(undefined);

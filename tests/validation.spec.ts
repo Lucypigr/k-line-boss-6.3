@@ -60,6 +60,16 @@ test("pre-register, inspect evidence and unlock once", async ({
 	};
 	if (isMobile) await page.getByLabel("開啟選單").tap();
 	await press("研究中心");
+	// Exercise delayed history details after guided research has created evidence.
+	await page.route(
+		/\/api\/evidence\/\d+$/,
+		async (route) => {
+			const response = await route.fetch();
+			await new Promise((resolve) => setTimeout(resolve, 550));
+			await route.fulfill({ response });
+		},
+		{ times: 1 },
+	);
 	await press("統計驗證");
 	await expect(
 		page.getByLabel("證據紀錄").locator("option").first(),
