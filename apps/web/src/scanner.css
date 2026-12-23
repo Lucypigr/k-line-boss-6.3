@@ -437,3 +437,15 @@ button.scanEntry,
 .scanRoot .scBlock summary {
 	padding: 6px 0;
 }
+
+@media (min-width: 821px) and (min-height: 580px) {
+	.scanSplit > div:first-child {
+		position: sticky;
+		top: 76px;
+		max-height: calc(100dvh - 88px);
+		overflow: auto;
+		scrollbar-width: thin;
+		scrollbar-color: #2e5769 transparent;
+		padding-right: 6px;
+	}
+}

@@ -290,3 +290,33 @@ def test_kdj_seed_invalid_timing_and_short_window():
     for n in (0, 501, True):
         assert respond(with_rule(p, timed(term("close"), n=n)))["status"] == "不相容"
     assert scan(with_rule(p, timed(term("RSI", frame="1d"))))["status"] == "資料不足"
+
+
+def test_every_chart_column_matches_the_indicator_engine():
+    from math import isclose, isfinite, sin
+
+    from packages.indicators.engine import calculate
+    from packages.indicators.registry import REGISTRY as indicators
+
+    p = build(500) | dict(proof=True)
+    for i, row in enumerate(p["rows"]):
+        c = 150 + 12 * sin(i / 9) + i / 50
+        row[1:] = [c - 0.1, c + 1, c - 1, c, 10 + i % 13]
+    data, _, _ = market_data(p, p["asof"])
+    for key, meta in indicators.items():
+        q = with_rule(p, timed(term(key, meta["outputs"][0])))
+        bars = data
+        if "benchmark" in meta["inputs"]:
+            q.update(settings={"reference": "PEER"}, referenceRows=p["rows"])
+            bars = data.assign(benchmark=data.close)
+        direct = calculate(key, bars, {}, 3600)
+        lines = scan(q)["panels"][0]["lines"]
+        for col in meta["outputs"]:
+            values = next(
+                v["values"] for v in lines if v["key"] == key and v["col"] == col
+            )
+            assert len(values) == len(direct)
+            assert all(
+                (x is None and not isfinite(y)) or (x is not None and isclose(x, y))
+                for x, y in zip(values, direct[col], strict=True)
+            ), (key, col)
