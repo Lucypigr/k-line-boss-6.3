@@ -1,3 +1,4 @@
+import Scanner from "./Scanner";
 import Trading from "./Trading";
 import {
 	lazy,
@@ -774,6 +775,7 @@ export default function Simple({
 											<p>從一個商品開始，看看策略在不同市況下的表現。</p>
 										</div>
 									</div>
+									<Scanner />
 									<div className="columns91">
 										<div>
 											{picker}

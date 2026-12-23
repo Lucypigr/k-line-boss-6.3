@@ -1,7 +1,7 @@
 name: Build QuantLab Pages
 on:
   push:
-    branches: [m09.1/workstation]
+    branches: [m09.1/workstation, scan/market]
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,3 +1,5 @@
+[開啟市場掃描器](https://lucypigr.github.io/k-line-boss-6.3/#scan) · [手機操作及資料限制](docs/SCANNER.md) · [驗收紀錄](docs/VERIFICATION_SCANNER.md)
+
 # QuantLab · M09.1 · v0.9.1
 
 **[直接開啟網頁研究站](https://lucypigr.github.io/k-line-boss-6.3/)**　選擇策略 → 一鍵回測。網頁版在瀏覽器使用 Python 計算，支援 27 個範本，詳細範圍見 [Pages 說明](docs/PAGES.md)。

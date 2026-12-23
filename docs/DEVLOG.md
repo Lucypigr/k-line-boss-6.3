@@ -41,3 +41,6 @@ Windows 舊市場狀態驗收兩次逾時，修正工作站每個日分區重建
 
 # 2026-12-23（台灣）Trading 1
 由 41b9974 建立 trading/spot。簡易交易管理與專業交易中心接入 apps/api/trading。研究版本不變。獨立交易 SQLite、公開行情模擬、專戶簽名、提名與授權、斷線查單及停止。公開與測試網各 999 根已收盤分鐘線，兩次隔離模擬均完成買賣。Linux 本機 254 Python、5 Vitest、26 E2E 通過，見 docs/VERIFICATION_TRADING.md。無實盤送單、無帳戶、無付費服務。Pages 維持公開研究站，交易只供本機使用。
+
+## Scanner 1 · 2026-12-23 台灣
+scan/market 接續 trading/spot f82dbfa。操作與驗收見 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md、ADR 0013。Pages 根頁 #scan 與工作站共用唯讀條件及事件回測。保持前景監控、私有版本與交易隔離。發布時先核對兩平台 CI 和同 SHA 的 quantlab-pages 產物。

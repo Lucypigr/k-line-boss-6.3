@@ -37,3 +37,9 @@ def execute(payload):
         allow_nan=False,
         default=float,
     )
+
+
+def screen(payload):
+    from packages.scanner import respond
+
+    return json.dumps(respond(json.loads(payload)), allow_nan=False)

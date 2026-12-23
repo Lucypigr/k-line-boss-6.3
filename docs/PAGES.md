@@ -12,3 +12,6 @@ GitHub Actions 的 Build QuantLab Pages 工作以 Node 24、Python 3.12、鎖定
 用本機既有 BTCUSDT 2024 年 1 月 744 根 1h 行情，Python WebAssembly 完成全部 27 個範本。隔離 Chromium 390×844 觸控和 1440×950 已檢查行情連線、匯入 CSV、圖表、EMA 雙均線、儲存與重載。初始 10,000、95% 倉位，15 筆完整交易，淨報酬 −10.55%，最大回撤 12.21%。測試資料不隨站點發布。未驗證 iPhone 實機。
 
 首次發布候選 fb2026c 的網頁建置及兩種尺寸瀏覽器驗收通過。Windows 工作站回歸兩次在 advanced.spec.ts 達到 30 秒時限，分別停在顯示及 CSV 匯入。改為一次匯入共用一個 DuckDB 寫入連線，不改分區及內容雜湊，保留所有測試時限。新增跨日分區與連線數測試。原 M07 證據 1、2 唯讀比對相符。工作站的驗證簽章包含資料模組，原有未完成的凍結分析仍需使用凍結時的程式版本，勿以新程式繞過簽章。
+
+## Scanner 1 · 2026-12-23 台灣
+scan/market 接續 trading/spot f82dbfa。操作與驗收見 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md、ADR 0013。Pages 根頁 #scan 與工作站共用唯讀條件及事件回測。保持前景監控、私有版本與交易隔離。發布時先核對兩平台 CI 和同 SHA 的 quantlab-pages 產物。

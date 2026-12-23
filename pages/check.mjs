@@ -7,6 +7,12 @@ assert.equal(release.version, JSON.parse(readFileSync("package.json")).version);
 if (process.env.GITHUB_SHA)
 	assert.equal(release.commit, process.env.GITHUB_SHA);
 assert.equal(release.strategies.length, 27);
+assert.equal(release.meta.length, 37);
+const { files } = JSON.parse(read("runtime.json"));
+assert(files["packages/scanner.py"]);
+for (const path of Object.keys(files)) {
+	assert(path.startsWith("packages/") && !path.includes("trading"));
+}
 for (const file of [
 	"index.html",
 	"m03/index.html",

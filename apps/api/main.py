@@ -20,6 +20,7 @@ from .evidence import evidence_router, setup_evidence
 from .experiments import Manager, research_router, setup
 from .guided import guided_router
 from .market import market_router
+from .scanner import scanner_router
 from .store import connect, migrate, run_check
 from .strategies import strategy_router
 
@@ -46,6 +47,7 @@ def create_app(root, desk=None):
             manager.thread.join(timeout=10)
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.include_router(scanner_router(root))
     app.include_router(trading.router(desk))
     app.include_router(guided_router(root))
     app.include_router(advanced_router(root))
@@ -76,14 +78,24 @@ def create_app(root, desk=None):
             "/api/backtests",
             "/api/guided",
             "/api/trading",
+            "/api/scanner",
             "/api/research",
             "/api/evidence",
             "/api/strategies",
             "/api/strategies/validate",
         ):
             length = request.headers.get("content-length", "")
-            if not length.isdigit() or int(length) > 65536:
-                return JSONResponse({"detail": "策略檔上限 64 KiB"}, 413)
+            if not length.isdigit() or int(length) > (
+                1200000 if request.url.path == "/api/scanner" else 65536
+            ):
+                return JSONResponse(
+                    {
+                        "detail": "行情與條件超過容量"
+                        if request.url.path == "/api/scanner"
+                        else "策略檔上限 64 KiB"
+                    },
+                    413,
+                )
 
             def unique(pairs):
                 obj = dict(pairs)

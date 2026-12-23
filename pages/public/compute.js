@@ -20,7 +20,7 @@ onmessage = async ({ data }) => {
 		ready ??= init();
 		const py = await ready;
 		py.globals.set("payload", JSON.stringify(data));
-		postMessage({ result: JSON.parse(py.runPython("execute(payload)")) });
+		postMessage({ result: JSON.parse(py.runPython(data.scan?"screen(payload)":"execute(payload)")) });
 	} catch (e) {
 		ready = null;
 		postMessage({ error: String(e).slice(-230) });

@@ -268,3 +268,6 @@ M09 後的易用性版本。四入口整合既有市場、研究與證據。完�
 
 ### 2026-12-23 · Trading 1
 在 41b9974 的研究平台旁新增獨立 Binance 現貨流程、帳本、風控及交易中心。實盤預設停用，簽名帳戶須自行啟用與驗收。台美股交易保留至取得相應模擬資格及驗證條件。見 docs/TRADING.md。
+
+## Scanner 1 · 2026-12-23 台灣
+scan/market 接續 trading/spot f82dbfa。操作與驗收見 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md、ADR 0013。Pages 根頁 #scan 與工作站共用唯讀條件及事件回測。保持前景監控、私有版本與交易隔離。發布時先核對兩平台 CI 和同 SHA 的 quantlab-pages 產物。

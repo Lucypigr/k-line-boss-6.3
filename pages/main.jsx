@@ -1,3 +1,4 @@
+import Scanner from "../apps/web/src/Scanner";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -387,7 +388,7 @@ function App({ release }) {
 								<h1>市場分析</h1>
 								<p>從一個商品開始，探索策略在不同市況下的表現。</p>
 							</div>
-							<div className="columns91">
+							<Scanner release={release}/><div className="columns91">
 								{market}
 								<div>
 									<section className="deskCard steps91">

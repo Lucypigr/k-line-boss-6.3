@@ -1,3 +1,4 @@
+import Scanner from "./Scanner";
 import Trading from "./Trading";
 import {
 	Activity,
@@ -435,6 +436,7 @@ function App() {
 						</Suspense>
 					) : page === 0 ? (
 						<>
+							<Scanner />
 							<div className="hero">
 								<Terrain />
 								<div className="intro">

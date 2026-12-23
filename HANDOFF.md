@@ -1,3 +1,6 @@
+# Scanner 1 · 2026-12-23 台灣
+從 trading/spot f82dbfa 接續到 scan/market。研究平台仍為 v0.9.1。先讀 docs/SCANNER.md 與 docs/VERIFICATION_SCANNER.md。簡易或專業模式 → 市場掃描器 → 選條件 → 開始掃描 → K 線與證據／一鍵回測。Pages 使用 #scan；正式版本核對 release.json 與同 SHA Actions。交易功能只留原工作站。後續請保留既有簽章與曝光紀錄，股票新日期須先擴充規則日曆。
+
 # Trading 1 · 2026-12-23 台灣
 trading/spot 從 m09.1/workstation 41b9974 延續。研究平台版本維持 v0.9.1，保留 M07 驗證簽章、main 和 Pages。依 README 備份安裝後開啟交易管理 → PAPER → 連接並核對 → 開始模擬。程式在 apps/api/trading 及 apps/web/src/Trading.tsx。核對同 SHA Actions 及 docs/VERIFICATION_TRADING.md。簽名交易環境尚待使用者設定及自行核帳，先讀 docs/TRADING.md。不要在開發與 CI 啟用帳戶。
 

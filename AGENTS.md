@@ -24,3 +24,6 @@ M09 先讀 docs/REGIME_SPEC.md、ADVANCED_RESEARCH_SPEC.md、VERIFICATION_M09.md
 M09.1 先讀 docs/VERIFICATION_M09_1.md。回歸需同時測預設簡易與專業模式。引導任務只執行 study，不得自動解鎖正式樣本。Pages 依 docs/PAGES.md 發布網頁版與報告閱讀器，不含任何報告或本機資料。
 
 Trading 1 限 trading/spot。先讀 docs/TRADING.md、SECURITY.md、VERIFICATION_TRADING.md。公開 Pages 限研究。開發與 CI 禁止使用帳戶或送出真實委託，簽名測試僅限隔離替身。保留研究簽章、提名與使用紀錄。禁止提交 local/、授權碼、帳戶或憑證。
+
+## Scanner 1 · 2026-12-23 台灣
+scan/market 接續 trading/spot f82dbfa。操作與驗收見 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md、ADR 0013。Pages 根頁 #scan 與工作站共用唯讀條件及事件回測。保持前景監控、私有版本與交易隔離。發布時先核對兩平台 CI 和同 SHA 的 quantlab-pages 產物。
