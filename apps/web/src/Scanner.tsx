@@ -9,12 +9,14 @@ import {
 	Radio,
 } from "lucide-react";
 import {
-	CandlestickSeries,
-	createChart,
-	createSeriesMarkers,
-	type UTCTimestamp,
-} from "lightweight-charts";
-import { Editor, term, ruleText, type Rule, type Program } from "./RuleEditor";
+	Builder,
+	minimum,
+	recommended,
+	sampleRules,
+	scanMeta,
+} from "./ScanBuilder";
+import { Evidence } from "./ScanEvidence";
+import { term, ruleText, type Rule, type Program } from "./RuleEditor";
 import { names } from "./Action";
 import {
 	Analyzer,
@@ -34,7 +36,7 @@ import {
 import "./scanner.css";
 
 const num = (x: number | null | undefined) =>
-	x == null ? "—" : x.toLocaleString("zh-TW", { maximumFractionDigits: 8 });
+	x == null ? "—" : x.toLocaleString("zh-TW", { maximumSignificantDigits: 6 });
 const pct = (x: number) => `${(100 * x).toFixed(2)}%`;
 const time = (t: number) =>
 	t ? new Date(t * 1000).toLocaleString("zh-TW", { hour12: false }) : "—";
@@ -60,12 +62,12 @@ function presets(c: Catalog): Template[] {
 	) => ({
 		...term(
 			key,
-			c.meta.find((x) => x.key === key),
+			scanMeta(c.meta).find((x) => x.key === key),
 		),
 		params: {
 			...term(
 				key,
-				c.meta.find((x) => x.key === key),
+				scanMeta(c.meta).find((x) => x.key === key),
 			).params,
 			...params,
 		},
@@ -112,6 +114,17 @@ function presets(c: Catalog): Template[] {
 			rule(t("PA", k), "gt", 0),
 		]),
 	];
+	list.push(
+		...sampleRules(c.meta),
+		["看漲吞噬", rule(t("K棒", "看漲吞噬"), "gt", 0)],
+		["KDJ 黃金交叉", rule(t("KDJ", "K"), "up", t("KDJ", "D"))],
+		["ADX 趨勢強度", rule(t("ADX"), "gt", 25)],
+		["ATR 擴張", rule(t("ATR"), "gt", t("ATR", "value", {}, null, 1))],
+		[
+			"EMA 均線交叉",
+			rule(t("EMA", "value", { n: 12 }), "up", t("EMA", "value", { n: 26 })),
+		],
+	);
 	return list.map(([name, entry], i) => ({
 		key: `preset${i}`,
 		program: {
@@ -151,7 +164,8 @@ type Log = {
 	source: string;
 	rule: string;
 };
-type Saved = { title: string; config: Plan };
+type Snapshot = { plan: Plan; row: Row; data: RequestData; version: 2 };
+type Saved = { version?: number; title: string; config: Plan };
 const code = (x: Asset) => `${x.market}:${x.symbol}`;
 function read<T>(name: string, fallback: T): T {
 	try {
@@ -167,58 +181,6 @@ function write(name: string, x: unknown) {
 }
 function label(e: unknown) {
 	return e instanceof Error ? e.message : String(e);
-}
-function Chart({ data, row }: { data: RequestData; row: Row }) {
-	const node = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		if (!node.current) return;
-		const plot = createChart(node.current, {
-			autoSize: true,
-			layout: { background: { color: "#0b1621" }, textColor: "#9eb3c5" },
-			grid: {
-				vertLines: { color: "#172331" },
-				horzLines: { color: "#172331" },
-			},
-			timeScale: { timeVisible: true },
-		});
-		const candles = plot.addSeries(CandlestickSeries, {
-			upColor: "#5be2c0",
-			downColor: "#f97887",
-			priceFormat: { type: "price", precision: 6, minMove: 0.000001 },
-		});
-		const bars = data.rows
-			.filter((x) => x[0] <= Number(row.end))
-			.map(([t, o, h, l, c]) => ({
-				time: t as UTCTimestamp,
-				open: +o,
-				high: +h,
-				low: +l,
-				close: +c,
-			}));
-		candles.setData(bars);
-		const hits = new Set(row.hits),
-			points = new Set(
-				row.events?.flatMap((x) => x.evidence_points.map((y) => y.time)),
-			);
-		createSeriesMarkers(
-			candles,
-			bars
-				.filter((x) => hits.has(x.time) || points.has(x.time))
-				.map((x) => ({
-					time: x.time,
-					position: hits.has(x.time) ? "belowBar" : "aboveBar",
-					color: hits.has(x.time) ? "#6fe8cc" : "#f5be67",
-					shape: "circle",
-					size: 0.5,
-				})),
-		);
-		plot.timeScale().setVisibleLogicalRange({
-			from: Math.max(0, bars.length - 60),
-			to: bars.length + 2,
-		});
-		return () => plot.remove();
-	}, [data, row]);
-	return <div ref={node} style={{ height: 265, minWidth: 0 }} />;
 }
 export default function Scanner({ release }: { release?: Catalog }) {
 	const [open, show] = useState(location.hash === "#scan");
@@ -280,6 +242,9 @@ export default function Scanner({ release }: { release?: Catalog }) {
 	);
 }
 function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
+	const [archive, storeArchive] = useState<{ key: string; title: string }[]>(
+		() => read("archives2", []),
+	);
 	const [common] = useState(() => presets(catalog));
 	const templates = [
 		...common,
@@ -335,7 +300,24 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 	}, [selected]);
 	const optionsDisabled = busy || interval > 0;
 	function change(update: Partial<Plan>) {
-		config({ ...p, ...update });
+		const next = { ...p, ...update };
+		if (next.market === "CRYPTO" && (update.template || update.frame)) {
+			const prog = next.template.program;
+			for (const rule of [prog.entry, prog.filters, prog.exit])
+				if (rule) next.frame = minimum(rule, next.frame);
+			if (update.template && !update.bars) {
+				const needed = Math.max(
+					...[prog.entry, prog.filters, prog.exit].map((x) =>
+						x ? recommended(x, next.frame) : 0,
+					),
+				);
+				next.bars = Math.max(
+					next.bars,
+					[300, 1000, 2000, 5000].find((x) => x >= needed) ?? 5000,
+				);
+			}
+		}
+		config(next);
 		results([]);
 		select(undefined);
 		count([0, 0]);
@@ -379,7 +361,10 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 		const config = custom ? { ...p, scope: "custom", symbols: custom } : p;
 		const titleText =
 			(custom ? `${custom} · ` : "") + (title.trim() || program.name);
-		const next = [{ config, title: titleText }, ...saved].slice(0, 50);
+		const next = [{ version: 2, config, title: titleText }, ...saved].slice(
+			0,
+			50,
+		);
 		try {
 			write("plans", next);
 			save(next);
@@ -432,6 +417,13 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 		try {
 			let cat = catalog;
 			if (!web) cat = await (await fetch("/api/scanner", { signal })).json();
+			if (
+				p.market !== "CRYPTO" &&
+				[program.entry, program.filters, program.exit].some(
+					(r) => r && minimum(r, "1d") !== "1d",
+				)
+			)
+				throw Error("股票只支援日線。請改用日線條件或切換到虛擬貨幣。");
 			const selectedSymbols = [
 				...new Set(
 					p.symbols
@@ -656,6 +648,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 		loading(true);
 		try {
 			const data =
+				(row === selected?.row ? selected.data : undefined) ??
 				snap.current.get(row.id) ??
 				(await storage<RequestData>(`last:${row.id}`));
 			if (
@@ -665,15 +658,13 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 				JSON.stringify(data.program) !== JSON.stringify(program)
 			)
 				throw Error("快照已變更，請重新掃描");
-			const bt = backtest
-				? await engine.current.run(
-						{ ...data, backtest: true },
-						web,
-						controller.signal,
-					)
-				: undefined;
-			if (bt && (!bt.stats || bt.hash !== row.hash))
-				throw Error(bt.reason ?? "行情或策略版本不一致");
+			const bt = await engine.current.run(
+				{ ...data, backtest, proof: true },
+				web,
+				controller.signal,
+			);
+			if (!bt || (backtest && !bt.stats) || bt.hash !== row.hash)
+				throw Error(bt?.reason ?? "行情或策略版本不一致");
 			select({ data, row, bt });
 		} catch (e) {
 			if (!controller.signal.aborted) warn(label(e));
@@ -697,6 +688,47 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 					: Number(b[sort as "price"] ?? -Infinity) -
 						Number(a[sort as "price"] ?? -Infinity),
 		);
+	async function retain() {
+		if (!selected) return;
+		const { row, data } = selected;
+		const key = `scan2:${row.hash}:${data.asof}`;
+		try {
+			await storage<Snapshot>(key, { plan: p, row, data, version: 2 });
+			const list = [
+				{
+					key,
+					title: `${row.asset.symbol} · ${data.frame} · ${time(data.asof)}`,
+				},
+				...archive.filter((a) => a.key !== key),
+			];
+			write("archives2", list);
+			storeArchive(list);
+			note("已儲存快照");
+		} catch {
+			warn("快照儲存失敗，請確認網站儲存空間");
+		}
+	}
+	async function replay(key: string) {
+		try {
+			const snap = await storage<Snapshot>(key);
+			if (snap?.version !== 2) throw Error("找不到此快照");
+			monitor(0);
+			change(snap.plan);
+			const { data, row } = snap;
+			loading(true);
+			const bt = await engine.current.run(
+				{ ...data, proof: true },
+				web,
+				new AbortController().signal,
+			);
+			if (bt.hash !== row.hash) throw Error("快照版本不符");
+			select({ data, row: { ...row, status: `歷史快照 · ${row.status}` }, bt });
+		} catch (e) {
+			warn(label(e));
+		} finally {
+			loading(false);
+		}
+	}
 	const groups = [
 		common,
 		catalog.strategies,
@@ -705,7 +737,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 	return (
 		<>
 			<header className="scanIntro">
-				<small>MARKET SCANNER　 /　 已收盤訊號</small>
+				<small>SCANNER 02　 /　 已收盤訊號</small>
 				<h1>先選條件，再找商品</h1>
 				<p>
 					只供研究，訊號不會送單。
@@ -770,7 +802,10 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 												template.key === "preset6" && p.market === "CRYPTO"
 													? "4h"
 													: p.market === "CRYPTO"
-														? (template.settings?.frame ?? p.frame)
+														? template.key === "preset14" ||
+															template.key === "preset15"
+															? "15m"
+															: (template.settings?.frame ?? p.frame)
 														: "1d",
 										});
 								}}
@@ -805,29 +840,32 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 							</label>
 						)}
 						<div className="scanRule">
-							{ruleText(program.entry)}
+							{ruleText(program.entry).replace(/K棒\.([^ ]+) \([^)]+\)/g, "$1")}
 							{program.filters && ` AND ${ruleText(program.filters)}`}
 						</div>
-						<details>
+						<details className="scEdit">
 							<summary>
 								<SlidersHorizontal size={15} /> 編輯條件與參數
 							</summary>
-							<p>
-								斜率方向可比較相同指標，右側回看 1
-								根。若要多週期，先選最短週期，再建立群組。
-							</p>
-							<Editor
+							<small>點條件改參數。掃描會自動切換到較短週期。</small>
+							<Builder
+								all={catalog.meta}
+								frame={p.frame}
+								stock={p.market !== "CRYPTO"}
+								templates={templates}
 								value={program.entry}
 								put={(entry) => edit({ entry })}
-								ctx={{ all: catalog.meta, frame: p.frame, advanced: true }}
 							/>
 							{program.filters && (
 								<details>
 									<summary>策略過濾</summary>
-									<Editor
+									<Builder
+										all={catalog.meta}
+										stock={p.market !== "CRYPTO"}
+										templates={templates}
+										frame={p.frame}
 										value={program.filters}
 										put={(filters) => edit({ filters })}
-										ctx={{ all: catalog.meta, frame: p.frame, advanced: true }}
 									/>
 								</details>
 							)}
@@ -836,10 +874,13 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 							) : (
 								<details>
 									<summary>出場條件</summary>
-									<Editor
+									<Builder
+										all={catalog.meta}
+										stock={p.market !== "CRYPTO"}
+										templates={templates}
+										frame={p.frame}
 										value={program.exit}
 										put={(exit) => edit({ exit })}
-										ctx={{ all: catalog.meta, frame: p.frame, advanced: true }}
 									/>
 								</details>
 							)}
@@ -979,6 +1020,20 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 						</details>
 						<details>
 							<summary>我的掃描 · {saved.length}</summary>
+							{archive.length > 0 && (
+								<details>
+									<summary>已儲存行情快照 · {archive.length}</summary>
+									{archive.map((x) => (
+										<button
+											type="button"
+											key={x.key}
+											onClick={() => replay(x.key)}
+										>
+											{x.title}
+										</button>
+									))}
+								</details>
+							)}
 							<label>
 								條件名稱
 								<input
@@ -1167,7 +1222,10 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 											</button>
 										</div>
 										{r.reason ? (
-											<p>{r.reason}</p>
+											<p>
+												{r.status === "不相容" ? "條件不支援 · " : ""}
+												{r.reason}
+											</p>
 										) : (
 											<>
 												<div className="scanLine">
@@ -1180,8 +1238,27 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 														{pct(Number(r.change))}
 													</span>
 													<small>
-														{r.checks?.[0]?.rule.split(" ")[0]} · {num(r.value)}
+														{r.checks?.[0]?.rule
+															.split(" ")[0]
+															.replace(/^(PA|K棒)\.([^()]+).*/, "$2")}{" "}
+														· {num(r.value)}
 													</small>
+												</div>
+												<div className="scChips">
+													{r.checks?.map((c, i) => (
+														<span
+															key={JSON.stringify([i, c.rule])}
+															data-match={c.met === true}
+														>
+															{i + 1} · {c.frame}{" "}
+															{c.rule.split(/[(@ ]/)[0].replace("K棒.", "")}{" "}
+															{c.met == null
+																? "資料不足"
+																: c.met
+																	? "成立"
+																	: "未成立"}
+														</span>
+													))}
 												</div>
 												<small>
 													{r.asset.source} · {p.frame} · 收盤確認{" "}
@@ -1274,22 +1351,27 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 									</small>
 								</div>
 							)}
-							<Chart data={selected.data} row={selected.row} />
-							<small>
-								UTC K 線 · 綠點為該根收盤後符合，黃點為型態證據。前 100
-								筆以外的舊訊號省略。
-							</small>
-							{selected.row.checks
-								?.filter(
-									(x, i, list) =>
-										list.findIndex((y) => x.rule === y.rule) === i,
+							{selected.bt && (
+								<Evidence key={selected.row.hash} read={selected.bt} />
+							)}
+							{!selected.bt?.stats && (
+								<button
+									type="button"
+									disabled={busy}
+									onClick={() => open(selected.row, true)}
+								>
+									回測此快照
+								</button>
+							)}
+							<button type="button" onClick={retain}>
+								{archive.some(
+									(x) =>
+										x.key ===
+										`scan2:${selected.row.hash}:${selected.data.asof}`,
 								)
-								.map((x) => (
-									<p key={x.rule}>
-										{x.rule} · {num(x.left)} ／ {num(x.right)} ·{" "}
-										{x.met == null ? "資料不足" : x.met ? "成立" : "未成立"}
-									</p>
-								))}
+									? "快照已儲存"
+									: "儲存條件與行情快照"}
+							</button>
 							{selected.row.events?.map((x) => (
 								<p key={x.pattern_id}>
 									{names[x.kind] ?? x.kind} · 確認 {time(x.confirmed_at)} ·{" "}
@@ -1305,7 +1387,7 @@ function Console({ catalog, web }: { catalog: Catalog; web: boolean }) {
 								<summary>版本與條件</summary>
 								<small>
 									{p.template.key} · {selected.row.asset.source} ·{" "}
-									{selected.row.hash}
+									{selected.row.hash} · {time(selected.data.asof)}
 								</small>
 								<pre>{JSON.stringify(program, null, 2)}</pre>
 							</details>

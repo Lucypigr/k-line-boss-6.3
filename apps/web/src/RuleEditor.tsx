@@ -35,6 +35,7 @@ export type Term = {
 	scale: number;
 };
 type Leaf = {
+	timing?: { mode: "state" | "latest" | "recent" | "streak"; bars: number };
 	op: string;
 	left: Term;
 	right: Term | number;
@@ -153,7 +154,12 @@ export function Numeric({
 		</label>
 	);
 }
-type Context = { all: Meta[]; frame: string; advanced: boolean };
+type Context = {
+	all: Meta[];
+	frame: string;
+	advanced: boolean;
+	scanner?: boolean;
+};
 function Operand({
 	value: t,
 	put,
@@ -165,7 +171,15 @@ function Operand({
 	ctx: Context;
 	side: string;
 }) {
+	const labels: Record<string, string> = {
+		trend: "前置趨勢根數",
+		body: "長實體比例",
+		small: "小實體上限",
+		wick: "影線倍數",
+		smooth: "平滑期",
+	};
 	const m = ctx.all.find((x) => x.key === t.key);
+	const More = ctx.scanner ? "details" : "div";
 	return (
 		<div className="ruleTerm">
 			<div className="wf">
@@ -175,12 +189,13 @@ function Operand({
 						<select
 							value={t.key}
 							onChange={(e) =>
-								put(
-									term(
+								put({
+									...term(
 										e.target.value,
 										ctx.all.find((x) => x.key === e.target.value),
 									),
-								)
+									frame: ctx.scanner ? t.frame : null,
+								})
 							}
 						>
 							{raw.map((k) => (
@@ -220,7 +235,7 @@ function Operand({
 				{Object.entries(t.params).map(([key, v]) => (
 					<Numeric
 						key={key}
-						title={`${side} ${t.key === "Regime" ? regime[key] : (paramNames[key] ?? key)}`}
+						title={`${side} ${t.key === "Regime" ? regime[key] : (ctx.scanner && ["K棒", "KDJ"].includes(t.key) && labels[key]) || paramNames[key] || key}`}
 						value={v}
 						min={m?.params[key]?.min}
 						max={m?.params[key]?.max}
@@ -229,46 +244,49 @@ function Operand({
 				))}
 			</div>
 			{ctx.advanced && (
-				<div className="wf">
-					<label>
-						確認週期
-						<select
-							value={t.frame ?? ""}
-							onChange={(e) => put({ ...t, frame: e.target.value || null })}
-						>
-							<option value="">跟隨 K 線</option>
-							{frames.slice(frames.indexOf(ctx.frame)).map((f) => (
-								<option key={f}>{f}</option>
-							))}
-						</select>
-					</label>
-					<Numeric
-						title="回看根數"
-						value={t.lag}
-						onChange={(lag) => put({ ...t, lag })}
-					/>
-					<label>
-						滾動方式
-						<select
-							value={t.roll}
-							onChange={(e) => put({ ...t, roll: e.target.value })}
-						>
-							<option value="mean">平均</option>
-							<option value="max">最大</option>
-							<option value="min">最小</option>
-						</select>
-					</label>
-					<Numeric
-						title="視窗根數"
-						value={t.window}
-						onChange={(window) => put({ ...t, window })}
-					/>
-					<Numeric
-						title="倍率"
-						value={t.scale}
-						onChange={(scale) => put({ ...t, scale })}
-					/>
-				</div>
+				<More>
+					{ctx.scanner && <summary>週期、回看與倍率</summary>}
+					<div className="wf">
+						<label>
+							確認週期
+							<select
+								value={t.frame ?? ""}
+								onChange={(e) => put({ ...t, frame: e.target.value || null })}
+							>
+								<option value="">跟隨 K 線</option>
+								{frames.slice(frames.indexOf(ctx.frame)).map((f) => (
+									<option key={f}>{f}</option>
+								))}
+							</select>
+						</label>
+						<Numeric
+							title="回看根數"
+							value={t.lag}
+							onChange={(lag) => put({ ...t, lag })}
+						/>
+						<label>
+							滾動方式
+							<select
+								value={t.roll}
+								onChange={(e) => put({ ...t, roll: e.target.value })}
+							>
+								<option value="mean">平均</option>
+								<option value="max">最大</option>
+								<option value="min">最小</option>
+							</select>
+						</label>
+						<Numeric
+							title="視窗根數"
+							value={t.window}
+							onChange={(window) => put({ ...t, window })}
+						/>
+						<Numeric
+							title="倍率"
+							value={t.scale}
+							onChange={(scale) => put({ ...t, scale })}
+						/>
+					</div>
+				</More>
 			)}
 		</div>
 	);
@@ -405,11 +423,13 @@ export function Editor({
 							</select>
 						</label>
 					)}
-					<Numeric
-						title="連續根數"
-						value={r.consecutive}
-						onChange={(consecutive) => put({ ...r, consecutive })}
-					/>
+					{!r.timing && (
+						<Numeric
+							title="連續根數"
+							value={r.consecutive}
+							onChange={(consecutive) => put({ ...r, consecutive })}
+						/>
+					)}
 				</div>
 			)}
 			{typeof r.right === "number" ? (

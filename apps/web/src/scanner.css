@@ -313,3 +313,127 @@ button.scanEntry,
 		margin-top: 16px;
 	}
 }
+.scJoin,
+.scArrange,
+.scPair,
+.scTabs,
+.scChips,
+.scLegend,
+.scPicker {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin: 8px 0;
+}
+.scPair {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+.scArrange b,
+.scanRoot .scArrange small,
+.scanRoot .scJoin button {
+	flex: 1;
+}
+.scanRoot .scArrange button,
+.scanRoot .scJoin button {
+	padding: 7px;
+	font-size: 14px;
+}
+.scBlock {
+	border: 1px solid #2a4357;
+	border-radius: 12px;
+	padding: 6px 9px;
+	margin: 10px 0;
+	background: #0a1724;
+}
+.scBlock .scBlock {
+	border: 0;
+	border-top: 1px solid #28435a;
+	border-radius: 0;
+	padding: 4px 0 0;
+}
+.scanRoot .scBuilder summary {
+	font-size: 14px;
+	line-height: 1.55;
+	color: #b6dce2;
+	cursor: pointer;
+}
+.scanRoot .scBuilder .predicate {
+	margin: 0;
+	padding: 0;
+	border: none;
+}
+.scanRoot .scBuilder .ruleTerm {
+	padding: 0;
+	background: transparent;
+}
+.scanRoot .scBuilder select {
+	margin-bottom: 2px;
+}
+.scanRoot .scTabs button[aria-pressed="true"],
+.scanRoot .scJoin button[aria-pressed="true"] {
+	border-color: #58dabe;
+	background: #123e40;
+}
+.scTabs {
+	flex-wrap: nowrap;
+	overflow: auto;
+	padding-bottom: 4px;
+}
+.scanRoot .scTabs button {
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+.scLegend,
+.scChips {
+	font-size: 12px;
+	line-height: 1.45;
+}
+.scanRoot .scanRow .scChips span,
+.scanRoot .scProof .scLegend span {
+	border-radius: 6px;
+	background: #192f41;
+	padding: 4px 7px;
+}
+.scFacts {
+	background: #102d39;
+	padding: 10px 12px;
+	border-radius: 10px;
+	font-size: 14px;
+	margin: 8px 0;
+}
+.scFacts b {
+	color: #65e1cc;
+}
+.scProof {
+	font-size: 14px;
+	line-height: 1.5;
+}
+.scProof > b {
+	font-weight: 500;
+	color: #c2d8eb;
+}
+.scanRoot .scProof pre {
+	max-height: 280px;
+	overflow: auto;
+}
+
+.scanRoot .scEdit > summary {
+	padding: 10px 0;
+	color: #79e5d7;
+}
+.scanRoot .scTabs button {
+	font-size: 13px;
+	padding: 7px 9px;
+}
+.scanRoot .scProof .scArrange {
+	margin: 3px 0;
+}
+.scanRoot .scProof .scTabs {
+	margin: 6px 0;
+	padding-bottom: 0;
+}
+.scanRoot .scBlock summary {
+	padding: 6px 0;
+}

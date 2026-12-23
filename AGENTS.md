@@ -27,3 +27,6 @@ Trading 1 限 trading/spot。先讀 docs/TRADING.md、SECURITY.md、VERIFICATION
 
 ## Scanner 1 · 2026-12-23 台灣
 scan/market 接續 trading/spot f82dbfa。操作與驗收見 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md、ADR 0013。Pages 根頁 #scan 與工作站共用唯讀條件及事件回測。保持前景監控、私有版本與交易隔離。發布時先核對兩平台 CI 和同 SHA 的 quantlab-pages 產物。
+
+## Scanner 2 · 2026-12-23 台灣
+基準 273b99c。參閱 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md 及 ADR 0014。跨週期與型態的運算限 packages/scan_rules.py 與掃描入口。先驗兩組範例、保存與重播，再核對同 SHA 的跨平台驗收及公開產物。

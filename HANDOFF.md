@@ -1,3 +1,7 @@
+# Scanner 2 · 2026-12-23 台灣
+
+scan/market 接續 273b99c，平台 v0.9.1。從 #scan 進入，選「四小時均線金叉與十五分吞噬」→ 開始掃描 → K 線與證據 → 整體訊號 → 儲存條件與行情快照。見 docs/SCANNER.md、docs/VERIFICATION_SCANNER.md、ADR 0014。以正式 release.json 找同 SHA Actions，勿混用舊 Worker。保留原交易、研究簽章及股票日曆限制。
+
 # Scanner 1 · 2026-12-23 台灣
 從 trading/spot f82dbfa 接續到 scan/market。研究平台仍為 v0.9.1。先讀 docs/SCANNER.md 與 docs/VERIFICATION_SCANNER.md。簡易或專業模式 → 市場掃描器 → 選條件 → 開始掃描 → K 線與證據／一鍵回測。Pages 使用 #scan；正式版本核對 release.json 與同 SHA Actions。交易功能只留原工作站。後續請保留既有簽章與曝光紀錄，股票新日期須先擴充規則日曆。
 

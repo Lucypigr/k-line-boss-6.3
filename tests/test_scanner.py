@@ -157,3 +157,136 @@ def test_endpoint_no_account(tmp_path):
         assert client.get("/api/trading").json()["mode"] == "RESEARCH"
         with connect(tmp_path) as db:
             assert db.execute("SELECT kind FROM exposures").fetchone()[0] == "scan"
+
+
+@pytest.mark.parametrize(
+    "kind,bars",
+    [
+        ("看漲吞噬", [(10, 11, 7, 8), (7, 12, 6, 11)]),
+        ("看跌吞噬", [(8, 11, 7, 10), (11, 12, 6, 7)]),
+        ("錘頭線", [(10, 11, 8, 11)]),
+        ("倒錘頭", [(10, 13, 10, 11)]),
+        ("十字星", [(10, 15, 5, 11)]),
+        ("晨星", [(12, 12, 6, 6), (5, 6, 4, 5), (6, 11, 5, 11)]),
+        ("夜星", [(6, 12, 6, 12), (13, 14, 12, 13), (12, 12, 6, 7)]),
+        ("內包線", [(10, 13, 6, 8), (9, 11, 7, 10)]),
+        ("外包線", [(10, 11, 7, 8), (9, 13, 6, 10)]),
+        ("三白兵", [(5, 7, 5, 7), (6, 9, 6, 9), (8, 11, 8, 11)]),
+        ("三黑鴉", [(11, 11, 8, 8), (9, 9, 6, 6), (7, 7, 5, 5)]),
+    ],
+)
+def test_candle_members_and_strict_boundary(kind, bars):
+    p = build(10)
+    for row, values in zip(p["rows"][-len(bars) :], bars, strict=True):
+        row[1:5] = values
+    q = with_rule(p, dict(left=term("K棒", kind), op="gt", right=0)) | {"proof": True}
+    r = scan(q)
+    chart = r["panels"][0]
+    assert r["matched"] and chart["size"] == len(bars)
+    assert chart["marks"][-1] == 9 and chart["at"] == r["confirmed"]
+    p["rows"][-1][1:5] = [10] * 4
+    assert not scan(q)["matched"]
+
+
+def test_shape_requires_only_preceding_trend():
+    p = build(8)
+    p["rows"][-1][1:5] = [10, 11, 8, 11]
+
+    def hammer(n):
+        return scan(
+            with_rule(
+                p,
+                dict(left=term("K棒", "錘頭線", params={"trend": n}), op="gt", right=0),
+            )
+        )
+
+    assert hammer(0)["matched"] and not hammer(3)["matched"]
+    p["rows"][-5][1:5] = [115] * 4
+    assert hammer(3)["matched"]
+
+
+def timed(t, op="gt", b=0, mode="state", n=1):
+    return dict(left=t, op=op, right=b, timing=dict(mode=mode, bars=n))
+
+
+def test_event_expiry_counts_native_bars_and_never_backfills():
+    p = build(16)
+
+    def check(n, mode="recent", k=2):
+        q = with_rule(p, timed(term("close", frame="4h"), "up", 105, mode, k))
+        return scan(q | dict(asof=T + n * 3600, proof=True))
+
+    assert not check(7)["matched"]
+    assert check(8, "latest")["matched"] and not check(9, "latest")["matched"]
+    assert check(11, "state")["matched"] and not check(12, "state")["matched"]
+    assert check(15)["matched"] and not check(16)["matched"]
+    assert check(15)["panels"][0]["at"] == T + 8 * 3600
+    assert check(15)["panels"][0]["prior"] == [103, 105]
+    assert check(15)["panels"][0]["pair"] == [107, 105]
+    assert not check(11, "streak")["matched"]
+    streak = with_rule(p, timed(term("close", frame="4h"), "gt", 105, "streak", 2))
+    assert (
+        not scan(streak | dict(asof=T + 11 * 3600))["matched"]
+        and scan(streak | dict(asof=T + 12 * 3600))["matched"]
+    )
+
+
+def test_both_mobile_examples_and_proof_alignment():
+    rows = []
+    for i in range(64 * 16):
+        c = 100 if i < 63 * 16 else 110
+        rows.append([T + 900 * i, c, c + 1, c - 1, c, 5])
+    rows[-2][1:5] = [110, 111, 107, 108]
+    rows[-1][1:5] = [107, 113, 106, 112]
+    p = build() | dict(frame="15m", rows=rows, proof=True, asof=T + 900 * len(rows))
+
+    def ma(n):
+        return term("SMA", params={"n": n}, frame="4h")
+
+    engulf = timed(term("K棒", "看漲吞噬", frame="15m"))
+    macd = timed(
+        term("MACD", "macd", frame="1h"), "up", term("MACD", "signal", frame="1h")
+    )
+    vol = timed(
+        term("volume", frame="1h"),
+        "gt",
+        term("VolumeMA", params={"n": 20}, scale=1.5, frame="1h"),
+    )
+    a = dict(op="and", children=[timed(ma(20), "up", ma(60)), engulf])
+    b = dict(
+        op="or",
+        children=[
+            dict(op="and", children=[timed(ma(20), "gt", ma(60)), engulf]),
+            dict(op="and", children=[macd, vol]),
+        ],
+    )
+    for r in (a, b):
+        q = with_rule(p, r)
+        result = scan(q)
+        assert result["matched"] and result["hits"] == [rows[-1][0]]
+        assert scan(q | dict(backtest=True))["hash"] == result["hash"]
+        x, y = result["panels"][:2]
+        assert x["pair"] == [100.6, 100.2] and x["prior"] == [100, 100]
+        assert x["lines"][0]["values"][-1] == 100.6 and len(x["bars"]) == 64
+        assert y["size"] == 2 and y["bars"][-2:] == rows[-2:]
+        assert result["trigger"] == x["at"] == y["at"] == p["asof"]
+        before = scan(q | dict(asof=p["asof"] - 1))
+        assert not before["matched"] and len(before["panels"][0]["bars"]) == 63
+        assert before == scan(q | dict(asof=p["asof"] - 1, rows=rows[:-1]))
+        assert respond(q | dict(rows=rows[:22] + rows[23:]))["status"] == "資料不足"
+    macd_lines = result["panels"][2]["lines"]
+    assert {x["col"] for x in macd_lines} == {"macd", "signal", "histogram"}
+    dif, sig, hist = [x["values"][-1] for x in macd_lines]
+    assert hist == pytest.approx(dif - sig)
+    assert result["checks"][2]["left"] == dif and not result["checks"][3]["met"]
+
+
+def test_kdj_seed_invalid_timing_and_short_window():
+    p = build(9) | dict(proof=True)
+    q = with_rule(p, timed(term("KDJ", "J")))
+    k = 50 + 40 / 3
+    d = 50 + (k - 50) / 3
+    assert scan(q)["value"] == pytest.approx(3 * k - 2 * d)
+    for n in (0, 501, True):
+        assert respond(with_rule(p, timed(term("close"), n=n)))["status"] == "不相容"
+    assert scan(with_rule(p, timed(term("RSI", frame="1d"))))["status"] == "資料不足"

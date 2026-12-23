@@ -78,3 +78,89 @@ test("scan fixed closed quotes, edit, rerun, review, retain, cancel", async ({
 		false,
 	);
 });
+
+test("mobile builder, native clocks, evidence and archived candles survive reload", async ({
+	page,
+	isMobile,
+}) => {
+	test.setTimeout(90000);
+	const end = Date.UTC(2025, 3, 1, 12);
+	await page.clock.setFixedTime(end);
+	let calls = 0;
+	await page.route("**/api/scanner/quotes/**", async (route) => {
+		const u = new URL(route.request().url());
+		if (u.pathname.endsWith("time"))
+			return route.fulfill({ json: { serverTime: end } });
+		if (u.pathname.endsWith("24hr"))
+			return route.fulfill({
+				json: [{ symbol: "DEMOUSDT", count: 200, quoteVolume: "1550" }],
+			});
+		const start = Number(u.searchParams.get("startTime")),
+			stop = Number(u.searchParams.get("endTime")) + 1;
+		calls++;
+		const data = [];
+		for (let t = start; t < stop; t += 900000) {
+			const c = t < end - 16 * 900000 ? 100 : 110;
+			data.push([
+				t,
+				...(t === end - 900000
+					? [107, 113, 106, 112]
+					: t === end - 1800000
+						? [110, 111, 107, 108]
+						: [c, c + 1, c - 1, c]),
+				5,
+			]);
+		}
+		return route.fulfill({ json: data });
+	});
+	const root = page.locator(".scanRoot");
+	const act = async (name: string) => {
+		const b = page.getByRole("button", { name, exact: true }).first();
+		if (isMobile) await b.tap();
+		else await b.click();
+	};
+	await page.goto("/");
+	await act("市場掃描器");
+	await root.getByLabel("指標或策略").selectOption("preset14");
+	await expect(root.getByLabel("掃描週期")).toHaveValue("15m");
+	await root.getByText("編輯條件與參數").click();
+	await act("OR 任一");
+	await act("下移");
+	await expect(root.getByLabel("條件週期").first()).toHaveValue("15m");
+	await root.getByLabel("訊號有效期").first().selectOption("recent");
+	await root.getByLabel("有效根數 N").fill("2");
+	await act("新增條件");
+	await act("MACD");
+	await expect(root.getByLabel("條件週期")).toHaveCount(3);
+	await root.getByLabel("移除條件").first().click();
+	await root.getByLabel("指標或策略").selectOption("preset15");
+	await expect(root.getByLabel("條件週期")).toHaveCount(4);
+	await root.getByText("編輯條件與參數").click();
+	await act("開始掃描");
+	await expect(root.locator(".scanRow")).toContainText("新觸發", {
+		timeout: 15000,
+	});
+	await act("K 線與證據");
+	await expect(root.locator(".scProof canvas").first()).toBeAttached();
+	await expect(root.locator(".scLegend")).toContainText("100.6");
+	await expect(root.locator(".scLegend")).toContainText("100.2");
+	await root.locator(".scTabs").first().locator("button").nth(1).click();
+	await expect(root.locator(".scProof")).toContainText("看漲吞噬");
+	await root.locator(".scTabs").first().locator("button").nth(2).click();
+	await expect(root.locator(".scLegend")).toContainText("DIF");
+	await expect(root.locator(".scLegend")).toContainText("柱差");
+	await act("儲存條件與行情快照");
+	await expect(root.getByText("快照已儲存")).toBeVisible();
+	const before = calls;
+	await page.reload();
+	await act("市場掃描器");
+	await root.getByText(/我的掃描 ·/).click();
+	await root.getByText(/已儲存行情快照 ·/).click();
+	await root.getByRole("button", { name: /DEMOUSDT · 15m/ }).click();
+	await expect(root.locator(".scProof canvas").first()).toBeAttached();
+	await expect(root.getByText(/歷史快照 · 新觸發/)).toBeVisible();
+	expect(calls).toBe(before);
+	expect(
+		await root.evaluate((x) => x.scrollWidth <= x.clientWidth),
+	).toBeTruthy();
+});

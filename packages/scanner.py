@@ -12,7 +12,7 @@ from packages.equity.registry import eligible
 from packages.equity.rules import DAY, day, session
 from packages.indicators.registry import REGISTRY
 from packages.price_action.registry import META
-from packages.strategy.evaluate import evaluate
+from packages.scan_rules import evaluate_scan, prepare
 from packages.strategy.schema import digest
 
 
@@ -98,6 +98,7 @@ def scan(p):
     source = p["source"]
     if stock != source.startswith("eq-"):
         raise ValueError("來源不相容")
+    core, options = prepare(p["program"])
     spec = Spec(
         **(
             p.get("settings", {})
@@ -109,7 +110,7 @@ def scan(p):
                 end=day(data.index[-1]),
                 strategy="Rules",
                 engine="event",
-                program=p["program"],
+                program=core,
             )
         )
     )
@@ -137,17 +138,9 @@ def scan(p):
                     else times[data.index.get_loc(row["time"])]
                 )
 
-    signals, explain = evaluate(
-        data, spec, benchmark=reference, sink=track if outputs else None
+    signals, checks, ready, panels = evaluate_scan(
+        data, spec, reference, options, track, p.get("proof", False)
     )
-    # The existing explanation API indexes the decision preceding an execution
-    # slot. Probe both confirmed decisions without sending anything to a book.
-    probes = [dict(kind="signal", status="analysis", buy=True, bar=i) for i in (1, 2)]
-    detail = dict(orders=probes, fills=[])
-    explain(detail, int(data.index[-2]))
-    latest = dict(orders=[], fills=[])
-    explain(latest, int(data.index[-1]))
-    ready = latest["diagnosis"]["valid"]
     matched = bool(signals[-1] == 1)
     prior = bool(signals[-2] == 1)
     status = (
@@ -179,14 +172,17 @@ def scan(p):
         updated=now,
         price=close,
         change=close / float(data.close.iloc[-2]) - 1,
-        value=probes[-1]["checks"][0]["left"],
-        checks=probes[-1]["checks"],
+        value=checks[0]["left"],
+        checks=checks,
+        panels=panels,
         matched=matched,
         count=len(data),
         start=int(data.index[0]),
         end=int(data.index[-1]),
         hash=digest(
             [
+                "scan-2",
+                p["program"],
                 spec.model_dump(mode="json"),
                 data.reset_index().values.tolist(),
                 p.get("version"),
@@ -204,7 +200,7 @@ def scan(p):
         result.update(
             stats=bt["stats"],
             cash=spec.cash,
-            program=spec.program.model_dump(mode="json"),
+            program=p["program"],
         )
     return json.loads(json.dumps(result, allow_nan=False, default=float))
 

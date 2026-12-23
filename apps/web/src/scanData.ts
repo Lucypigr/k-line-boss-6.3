@@ -44,8 +44,10 @@ export type RequestData = Asset & {
 	scan: true;
 	referenceRows?: Bar[];
 	backtest?: boolean;
+	proof?: boolean;
 };
 export type Reading = {
+	panels: Panel[];
 	status: string;
 	reason?: string;
 	confirmed: number;
@@ -64,6 +66,7 @@ export type Reading = {
 	bars?: Bar[];
 	cash: number;
 	checks: {
+		frame: string;
 		rule: string;
 		left: number | null;
 		right: number | null;
@@ -71,6 +74,8 @@ export type Reading = {
 	}[];
 	events: {
 		pattern_id: string;
+		interval: number;
+		metrics: Record<string, number>;
 		persistent: boolean;
 		kind: string;
 		formed_at: number;
@@ -355,3 +360,26 @@ export class Analyzer {
 		});
 	}
 }
+export type Panel = {
+	kind?: string;
+	candle?: string;
+	decision?: number;
+	frame: string;
+	bars: number[][];
+	lines: {
+		key: string;
+		name: string;
+		col: string;
+		overlay: boolean;
+		values: (number | null)[];
+	}[];
+	marks: number[];
+	size: number;
+	at: number | null;
+	latest: number | null;
+	prior: (number | null)[] | null;
+	pair: (number | null)[] | null;
+	op: string;
+	threshold: number | null;
+	high: number | null;
+};

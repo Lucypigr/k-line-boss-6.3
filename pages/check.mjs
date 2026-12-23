@@ -10,6 +10,7 @@ assert.equal(release.strategies.length, 27);
 assert.equal(release.meta.length, 37);
 const { files } = JSON.parse(read("runtime.json"));
 assert(files["packages/scanner.py"]);
+assert(files["packages/scan_rules.py"]);
 for (const path of Object.keys(files)) {
 	assert(path.startsWith("packages/") && !path.includes("trading"));
 }

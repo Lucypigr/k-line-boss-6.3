@@ -20,7 +20,7 @@ files = {"packages/__init__.py": ""}
 for mod in (
     "data/quality indicators/engine indicators/registry indicators/pipeline "
     "backtest/model backtest/engine backtest/stats strategy/schema strategy/evaluate "
-    "price_action/engine price_action/registry advanced/regime scanner strategy/registry equity/registry equity/book equity/rules equity/store"
+    "price_action/engine price_action/registry advanced/regime scanner scan_rules strategy/registry equity/registry equity/book equity/rules equity/store"
 ).split():
     path = Path("packages") / (mod + ".py")
     src = (root / path).read_text()
