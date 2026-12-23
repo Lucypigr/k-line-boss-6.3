@@ -37,3 +37,4 @@ m08/markets a14deda → m09/regimes。市場狀態頁接通確認時序、方向
 
 ## 2026-12-23 · Pages v0.9.1
 根頁更新為四入口網頁版，支援現貨圖表、27 個策略、瀏覽器事件式回測和裝置內保存。保留 m03/ 與 m09-1/。GitHub Actions 建置及部署說明見 docs/PAGES.md。工作站維持 RESEARCH、live=false。
+Windows 舊市場狀態驗收兩次逾時，修正工作站每個日分區重建 DuckDB 連線的成本。19 個行情測試及原雙尺寸案例通過。保留原版本凍結證據，詳見 docs/PAGES.md。

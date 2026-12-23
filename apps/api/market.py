@@ -73,7 +73,7 @@ def import_file(root, spec):
         raise HTTPException(422, {"reason": "no_valid_rows", "qa": qa})
     raw = raw_file(root, blob)
     versions = []
-    with writer, connect(root) as db:
+    with writer, connect(root) as db, duckdb.connect() as batch:
         register(db, spec.symbol)
         for day, part in itertools.groupby(rows, lambda r: r[0] // 86400 * 86400):
             versions.append(
@@ -89,6 +89,7 @@ def import_file(root, spec):
                     json.dumps({"format": spec.fmt, "mapping": spec.mapping}),
                     spec.license_note,
                     {"file": qa},
+                    connection=batch,
                 )
             )
     return {"qa": qa, "versions": versions, "raw": raw}

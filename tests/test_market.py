@@ -276,3 +276,23 @@ def test_migration(tmp_path):
     with connect(tmp_path) as db:
         assert db.execute("SELECT created FROM jobs").fetchone()[0] == "old"
         assert db.execute("SELECT status FROM transfers").fetchone()[0] == "interrupted"
+
+
+def test_single_connection_multiple_daily_partitions(api, monkeypatch):
+    original = duckdb.connect
+    calls = []
+
+    def open_db(*args, **kwargs):
+        calls.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(duckdb, "connect", open_db)
+    csv = HEADER + "".join(f"{T + i * 86400},1,3,1,2,0\n" for i in range(4))
+    response = api.post("import", json=upload(csv, frame="1d"))
+    assert response.status_code == 200
+    assert len(response.json()["versions"]) == 4
+    assert len(calls) == 1
+    history = api.get("manifest", params=SERIES | {"frame": "1d"}).json()
+    assert {row["digest"] for row in history} == {
+        sha(b"86400\n" + canonical([(T + i * 86400, 1, 3, 1, 2, 0)])) for i in range(4)
+    }

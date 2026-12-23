@@ -4,6 +4,7 @@ import io
 import json
 import os
 import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 
 import duckdb
@@ -41,14 +42,14 @@ def path_for(root, digest):
     return root / "normalized" / (digest + ".parquet")
 
 
-def write_partition(root, rows, step):
+def write_partition(root, rows, step, *, connection=None):
     blob = canonical(rows)
     digest = sha(str(step).encode() + b"\n" + blob)
     path = path_for(root, digest)
     if not path.exists():
         with (
             tempfile.TemporaryDirectory(dir=path.parent) as folder,
-            duckdb.connect() as con,
+            duckdb.connect() if connection is None else nullcontext(connection) as con,
         ):
             src = Path(folder) / "bars.csv"
             src.write_bytes(blob)
@@ -108,7 +109,21 @@ def cross_check(root, db, symbol, source, frame, day, rows):
     return checks
 
 
-def save(root, db, symbol, frame, source, day, rows, raw, origin, rights, qa):
+def save(
+    root,
+    db,
+    symbol,
+    frame,
+    source,
+    day,
+    rows,
+    raw,
+    origin,
+    rights,
+    qa,
+    *,
+    connection=None,
+):
     previous = current(db, symbol, frame, source, day, day + 86400)
     qa = qa.copy()
     if previous:
@@ -120,7 +135,7 @@ def save(root, db, symbol, frame, source, day, rows, raw, origin, rights, qa):
             rows = sorted(old.values())
     if not rows:
         raise DataError("no_valid_rows")
-    digest, size = write_partition(root, rows, STEPS[frame])
+    digest, size = write_partition(root, rows, STEPS[frame], connection=connection)
     qa["cross"] = cross_check(root, db, symbol, source, frame, day, rows)
     if (
         previous
