@@ -236,52 +236,139 @@ test("Wilder seed includes only closed bars, flat prices do not pass", () => {
 	);
 });
 
-test("AND needs both tests. OR admits one. No intrabar signal.",()=>{
- const a=bars(90)
- for(let i=0;i<24;i++)a[i][2]=80+i
- const p={...slot,entry:"above",filters:[{id:1,key:"volume" as const,period:3,above:true,level:2}]}
- a[24][3]=50000
- const or=run(a,bars(),{...p,logic:"OR"})
- expect(or.log[0]).toMatchObject({time:"2026-03-01 09:00",values:[1],rsi:100})
- const and=run(a,bars(),p)
- expect(and.log[0]).toMatchObject({time:"2026-03-01 10:00",values:[5]})
-})
-test("one missing indicator cannot satisfy AND but does not veto valid OR",()=>{
- const filters=[{id:1,key:"rsi" as const,period:5,level:40,above:true},{id:2,key:"sma" as const,period:5,level:0,above:true}]
- expect(()=>run(bars(),bars(),{...slot,filters})).toThrow(/資料不足/)
- expect(run(bars(),bars(),{...slot,filters,logic:"OR"}).log[0].values).toEqual([null,0])
-})
-test("both protective amounts follow actual quantity, not account capital",()=>{
- const a=bars(90)
- a[25][5]=124
- const p={...slot,retry:false,stopUnit:"u",takeUnit:"u",stopU:10,takeU:20}
- const r=run(a,bars(),p)
- expect(r.log[0]).toMatchObject({q:-0.5,stop:120,take:60})
- expect(r.log[1]).toMatchObject({event:"停損",pnl:-10})
- const bigger=run(a,bars(),{...p,slotPct:10})
- expect(bigger.log[0]).toMatchObject({q:-1,stop:110,take:80})
- expect(bigger.log[1].pnl).toBeCloseTo(-10)
-})
-test("mixed percentages, U and R work for long and short and reject invalid rules",()=>{
- const p={...slot,stopUnit:"u",takeUnit:"pct",takePct:6}
- expect(run(bars(90),bars(),{...p,kind:"follow"}).log[0]).toMatchObject({stop:80,take:106})
- expect(run(bars(90),bars(),{...p,takeUnit:"R"}).log[0]).toMatchObject({stop:120,take:60})
- expect(run(bars(90),bars(),{...p,stopUnit:"pct",takeUnit:"u"}).log[0]).toMatchObject({stop:102,take:60})
- expect(()=>windowOf({...p,stopU:0})).toThrow()
- expect(()=>windowOf({...p,logic:"XOR"})).toThrow()
-})
+test("AND needs both tests. OR admits one. No intrabar signal.", () => {
+	const a = bars(90);
+	for (let i = 0; i < 24; i++) a[i][2] = 80 + i;
+	const p = {
+		...slot,
+		entry: "above",
+		filters: [
+			{ id: 1, key: "volume" as const, period: 3, above: true, level: 2 },
+		],
+	};
+	a[24][3] = 50000;
+	const or = run(a, bars(), { ...p, logic: "OR" });
+	expect(or.log[0]).toMatchObject({
+		time: "2026-03-01 09:00",
+		values: [1],
+		rsi: 100,
+	});
+	const and = run(a, bars(), p);
+	expect(and.log[0]).toMatchObject({ time: "2026-03-01 10:00", values: [5] });
+});
+test("one missing indicator cannot satisfy AND but does not veto valid OR", () => {
+	const filters = [
+		{ id: 1, key: "rsi" as const, period: 5, level: 40, above: true },
+		{ id: 2, key: "sma" as const, period: 5, level: 0, above: true },
+	];
+	expect(() => run(bars(), bars(), { ...slot, filters })).toThrow(/資料不足/);
+	expect(
+		run(bars(), bars(), { ...slot, filters, logic: "OR" }).log[0].values,
+	).toEqual([null, 0]);
+});
+test("both protective amounts follow actual quantity, not account capital", () => {
+	const a = bars(90);
+	a[25][5] = 124;
+	const p = {
+		...slot,
+		retry: false,
+		stopUnit: "u",
+		takeUnit: "u",
+		stopU: 10,
+		takeU: 20,
+	};
+	const r = run(a, bars(), p);
+	expect(r.log[0]).toMatchObject({ q: -0.5, stop: 120, take: 60 });
+	expect(r.log[1]).toMatchObject({ event: "停損", pnl: -10 });
+	const bigger = run(a, bars(), { ...p, slotPct: 10 });
+	expect(bigger.log[0]).toMatchObject({ q: -1, stop: 110, take: 80 });
+	expect(bigger.log[1].pnl).toBeCloseTo(-10);
+});
+test("mixed percentages, U and R work for long and short and reject invalid rules", () => {
+	const p = { ...slot, stopUnit: "u", takeUnit: "pct", takePct: 6 };
+	expect(run(bars(90), bars(), { ...p, kind: "follow" }).log[0]).toMatchObject({
+		stop: 80,
+		take: 106,
+	});
+	expect(run(bars(90), bars(), { ...p, takeUnit: "R" }).log[0]).toMatchObject({
+		stop: 120,
+		take: 60,
+	});
+	expect(
+		run(bars(90), bars(), { ...p, stopUnit: "pct", takeUnit: "u" }).log[0],
+	).toMatchObject({ stop: 102, take: 60 });
+	expect(() => windowOf({ ...p, stopU: 0 })).toThrow();
+	expect(() => windowOf({ ...p, logic: "XOR" })).toThrow();
+});
 
-test("linear closes give known SMA, EMA, ROC, Bollinger and MACD readings",()=>{
- const a=bars(90)
- const prefix:Bar[]=Array.from({length:156},(_,j)=>[t-180+j,1,1+j,10,1,1,1,1,null,null,null])
- for(let j=0;j<24;j++)a[j][2]=157+j
- const filters=(["sma","ema","roc","band","macd","rsi"] as const).map((key,id)=>({id,key,period:3,level:key==="macd"?-1:0,above:true}))
- const r=run([...prefix,...a],bars(110),{...slot,filters})
- const values=r.log[0].values
- expect(values?.[0]).toBeCloseTo(100/179)
- expect(values?.[1]).toBeCloseTo(100/179)
- expect(values?.[2]).toBeCloseTo(300/177)
- expect(values?.[3]).toBeCloseTo(50+25/Math.sqrt(2/3))
- expect(values?.[4]).toBeCloseTo(0)
- expect(values?.[5]).toBe(100)
-})
+test("linear closes give known SMA, EMA, ROC, Bollinger and MACD readings", () => {
+	const a = bars(90);
+	const prefix: Bar[] = Array.from({ length: 156 }, (_, j) => [
+		t - 180 + j,
+		1,
+		1 + j,
+		10,
+		1,
+		1,
+		1,
+		1,
+		null,
+		null,
+		null,
+	]);
+	for (let j = 0; j < 24; j++) a[j][2] = 157 + j;
+	const filters = (["sma", "ema", "roc", "band", "macd", "rsi"] as const).map(
+		(key, id) => ({
+			id,
+			key,
+			period: 3,
+			level: key === "macd" ? -1 : 0,
+			above: true,
+		}),
+	);
+	const r = run([...prefix, ...a], bars(110), { ...slot, filters });
+	const values = r.log[0].values;
+	expect(values?.[0]).toBeCloseTo(100 / 179);
+	expect(values?.[1]).toBeCloseTo(100 / 179);
+	expect(values?.[2]).toBeCloseTo(300 / 177);
+	expect(values?.[3]).toBeCloseTo(50 + 25 / Math.sqrt(2 / 3));
+	expect(values?.[4]).toBeCloseTo(0);
+	expect(values?.[5]).toBe(100);
+});
+
+test("native close, stale and unknown votes, rank-order refill", async () => {
+	const { verdict } = await import("./cross");
+	const left = { key: "RSI", out: "value", params: { n: 14 } };
+	const rule = {
+		id: 1,
+		left,
+		level: 50,
+		frame: "4h",
+		mode: "state",
+		bars: 1,
+		op: "ge",
+	};
+	const frame = {
+		"4h": { rows: [[(t - 4) * 3600], [t * 3600]], cols: { "1:met": [1, 0] } },
+	};
+	expect(verdict(rule, frame, t - 1)).toBeNull();
+	expect(verdict(rule, frame, t + 3)).toBe(true);
+	expect(verdict({ ...rule, mode: "latest" }, frame, t + 3)).toBe(false);
+	expect(verdict(rule, frame, t + 4)).toBe(false);
+	const tree = { logic: "AND" as const, children: [rule] };
+	const db = prepare({ AUSDT: bars(), BUSDT: bars() });
+	const proof = { BUSDT: frame };
+	const first = simulate(db, { ...plan, tree }, proof);
+	expect(first.trades).toBe(0);
+	expect(first.insufficient).toBeGreaterThan(0);
+	const refill = simulate(db, { ...plan, tree, preRank: true }, proof);
+	expect(refill.trades).toBe(1);
+	expect(refill.log[0].s).toBe("BUSDT");
+	expect(refill.log[0].signal).toBe(refill.decisions[0].time);
+	expect(
+		verdict({ logic: "OR", children: [rule, { ...rule, id: 2 }] }, frame, t),
+	).toBe(true);
+	expect(
+		verdict({ logic: "AND", children: [rule, { ...rule, id: 2 }] }, frame, t),
+	).toBeNull();
+});

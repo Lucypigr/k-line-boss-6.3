@@ -1,5 +1,10 @@
 import {
+	singleRank,
 	type Plan,
+	type Proof,
+	type Native,
+	leaves,
+	spanFor,
 	type Tape,
 	prepare,
 	simulate,
@@ -37,7 +42,7 @@ async function request(url: string) {
 	}
 	throw Error("行情服務逾時");
 }
-async function load(p: Plan, compare: boolean) {
+async function load(p: Plan, compare: boolean, proof: Proof) {
 	const { a, b } = windowOf(p);
 	const syms = [
 		...new Set(
@@ -59,6 +64,8 @@ async function load(p: Plan, compare: boolean) {
 	for (const [i, s] of syms.entries()) {
 		const rows: Tape[string] = [];
 		data[s] = rows;
+		if (singleRank(p.kind) && !p.tree)
+			proof[s] = { "1h": { rows: [], cols: {} } };
 		for (let t = a - warmup(p); t <= b + 1; t += 960) {
 			progress(
 				`下載 ${i + 1} / ${syms.length} · ${s} · ${new Date(t * hour).toISOString().slice(0, 10)}`,
@@ -94,6 +101,16 @@ async function load(p: Plan, compare: boolean) {
 			for (const r of bars) {
 				const h = r[0] / hour,
 					v = m.get(r[0]);
+				if (proof[s] && h >= t && h < Math.min(t + 960, b + 2))
+					proof[s]["1h"].rows.push([
+						r[0] / 1000,
+						+r[1],
+						+r[2],
+						+r[3],
+						+r[4],
+						+r[5],
+						+r[7],
+					]);
 				if (v && h >= t && h < Math.min(t + 960, b + 2))
 					rows.push([
 						h,
@@ -114,21 +131,107 @@ async function load(p: Plan, compare: boolean) {
 	}
 	return data;
 }
+let answer: (v: { result: Native["cols"]; error?: string }) => void;
+async function collect(
+	p: Plan,
+	syms: string[],
+	bundle?: Record<string, Record<string, number[][]>>,
+) {
+	const proof: Proof = {};
+	if (!p.tree) return proof;
+	const all = leaves(p.tree);
+	if (all.length > 16 || new Set(all.map((x) => x.id)).size !== all.length)
+		throw Error("最多 16 條不重號條件");
+	let count = 0;
+	const frames = [...new Set(all.map((x) => x.frame))];
+	let cells = 0;
+	for (const frame of frames) {
+		const { from, to, sec, rules } = spanFor(p, frame);
+		cells += ((syms.length * (to - from)) / sec) * rules.length;
+	}
+	if (cells > 1000000)
+		throw Error("條件證據超出手機容量，請縮小商品數或日期範圍");
+	for (const frame of frames) {
+		const { from, to, sec, rules } = spanFor(p, frame);
+		const n = (to - from) / sec;
+		count += syms.length * n;
+		if (!Number.isFinite(count) || n > 60000 || count > 350000)
+			throw Error("原生週期超出手機預算，請縮短期間或縮小商品池");
+		for (const [i, s] of syms.entries()) {
+			progress(`條件計算 · ${s} · ${frame} · ${i + 1}/${syms.length}`);
+			const rows: number[][] = [];
+			if (bundle) {
+				for (const r of bundle[s]?.[frame] ?? [])
+					if (r[0] >= from && r[0] + sec <= to) rows.push(r);
+			} else {
+				for (let t = from; t < to; t += 960 * sec) {
+					const end = Math.min(to, t + 960 * sec);
+					const bars = await request(
+						`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${frame}&startTime=${t * 1000}&endTime=${end * 1000 - 1}&limit=1000`,
+					);
+					for (const r of bars)
+						if (r[0] >= t * 1000 && r[0] < end * 1000)
+							rows.push([
+								r[0] / 1000,
+								+r[1],
+								+r[2],
+								+r[3],
+								+r[4],
+								+r[5],
+								+r[7],
+							]);
+				}
+			}
+			proof[s] ??= {};
+			if (!rows.length) continue;
+			const reply = await new Promise<Parameters<typeof answer>[0]>(
+				(resolve) => {
+					answer = resolve;
+					postMessage({ features: { frame, rows, rules } });
+				},
+			);
+			if (reply.error) throw Error(reply.error);
+			proof[s][frame] = { rows, cols: reply.result };
+		}
+	}
+	return proof;
+}
 self.onmessage = async ({
 	data,
 }: {
-	data: { p: Plan; file?: File; compare: boolean };
+	data: {
+		p: Plan;
+		featuresReply?: Parameters<typeof answer>[0];
+		file?: File;
+		compare: boolean;
+	};
 }) => {
 	try {
+		if (data.featuresReply) {
+			answer(data.featuresReply);
+			return;
+		}
 		const { p, file, compare } = data;
 		windowOf(p);
-		const tape: Tape = file
+		const legacy: Proof = {};
+		const input = file
 			? JSON.parse(await file.text())
-			: await load(p, compare);
-		const db = prepare(tape);
-		const report = simulate(db, p);
+			: await load(p, compare, legacy);
+		const db = prepare(input.tape ?? input);
+		const proof = await collect(
+			p,
+			[...db.keys()],
+			file ? (input.frames ?? {}) : undefined,
+		);
+		if (!p.tree && singleRank(p.kind) && file) {
+			for (const s of db.keys()) {
+				const rows = input.frames?.[s]?.["1h"];
+				if (rows?.length) legacy[s] = { "1h": { rows, cols: {} } };
+			}
+		}
+		const report = simulate(db, p, p.tree ? proof : legacy);
 		const list = [];
-		if (compare)
+		if (compare && !p.tree)
 			for (const kind of Object.keys(names) as Plan["kind"][]) {
 				progress("比較 · " + names[kind]);
 				try {

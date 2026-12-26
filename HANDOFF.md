@@ -60,3 +60,7 @@ packages/price_action 是唯一辨識核心，packages/strategy/evaluate.py 對�
 
 ## 2026-12-23 · Pages v0.9.1
 根頁更新為四入口網頁版，支援現貨圖表、27 個策略、瀏覽器事件式回測和裝置內保存。保留 m03/ 與 m09-1/。GitHub Actions 建置及部署說明見 docs/PAGES.md。工作站維持 RESEARCH、live=false。
+
+## 2026-12-27 · Lab 2 自由組合
+
+scan/market 從 f11e09a 接續，平台 v0.9.1。#lab 單邊榜的「條件範本」可自由切換 7 個原生週期、巢狀 AND／OR、先篩選或先排名。保留純排名、簡易七指標、逐倉保護與原行情包。計算共用 packages/lab_signals.py 和 scan_rules.py，私有工作站與 Pages 保持交易隔離。見 docs/LAB.md、docs/VERIFICATION_LAB.md 的 5 組真實研究及 744 項對照。發布需同 SHA 的雙平台與 Pages 產物，正式版以 release.json 為準。未驗 iPhone 真機。

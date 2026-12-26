@@ -281,3 +281,7 @@ scan/market 由 45937f5 接續，平台 v0.9.1。首頁直接選全部符合或�
 ## Scanner 3 · 智慧市場雷達 · 2026-12-24 台灣
 scan/market 從已發布的 00b4427 接續（含 45937f5），工作站 v0.9.1。#scan 首頁有市場雷達、策略觀察、交易管理和績效分析。預警獨立於回測，保留原 27 策略、跨週期與 23 種 K 棒。公開版無交易後端，私人帳本新增每日虧損鎖、單筆本金預算與曝險限制。見 docs/RADAR.md、docs/VERIFICATION_SCANNER.md。
 跨平台測試使用隔離帳本，禁止向交易所送單。保留原帳本識別與安全閘門。Pages 僅發布同一 SHA 經雙平台驗收及公開檔案檢查的產物。
+
+## 2026-12-27 · Lab 2 自由組合
+
+scan/market 從 f11e09a 接續，平台 v0.9.1。#lab 單邊榜的「條件範本」可自由切換 7 個原生週期、巢狀 AND／OR、先篩選或先排名。保留純排名、簡易七指標、逐倉保護與原行情包。計算共用 packages/lab_signals.py 和 scan_rules.py，私有工作站與 Pages 保持交易隔離。見 docs/LAB.md、docs/VERIFICATION_LAB.md 的 5 組真實研究及 744 項對照。發布需同 SHA 的雙平台與 Pages 產物，正式版以 release.json 為準。未驗 iPhone 真機。

@@ -1,3 +1,98 @@
+export type Term = { key: string; out: string; params: Record<string, number> };
+export type Leaf = {
+	id: number;
+	frame: string;
+	left: Term;
+	right?: Term;
+	op: string;
+	level: number;
+	mode: string;
+	bars: number;
+};
+export type Group = { logic: "AND" | "OR"; children: (Leaf | Group)[] };
+export type Native = {
+	rows: number[][];
+	cols: Record<string, (number | null)[]>;
+};
+export type Proof = Record<string, Record<string, Native>>;
+export const seconds: Record<string, number> = {
+	"1m": 60,
+	"5m": 300,
+	"15m": 900,
+	"30m": 1800,
+	"1h": 3600,
+	"4h": 14400,
+	"1d": 86400,
+};
+export function leaves(g: Group, depth = 0): Leaf[] {
+	if (depth > 4 || !g.children.length || !["AND", "OR"].includes(g.logic))
+		throw Error("請補齊群組，最多五層");
+	return g.children.flatMap((x) =>
+		"children" in x ? leaves(x, depth + 1) : [x],
+	);
+}
+export function atBar(d: Native | undefined, r: Leaf, h: number) {
+	const sec = seconds[r.frame],
+		open = (Math.floor((h * 3600) / sec) - 1) * sec;
+	let lo = 0,
+		hi = d?.rows.length ?? 0;
+	if (!d) return -1;
+	while (lo < hi) {
+		const mid = (lo + hi) >> 1;
+		if (d.rows[mid][0] < open) lo = mid + 1;
+		else hi = mid;
+	}
+	return d.rows[lo]?.[0] === open ? lo : -1;
+}
+export function verdict(
+	x: Group | Leaf,
+	d: Proof[string] | undefined,
+	h: number,
+): boolean | null {
+	if ("children" in x) {
+		const votes = x.children.map((y) => verdict(y, d, h));
+		const pass = x.logic === "OR";
+		return votes.includes(pass) ? pass : votes.includes(null) ? null : !pass;
+	}
+	const f = d?.[x.frame],
+		v = f?.cols[x.id + ":met"]?.[atBar(f, x, h)];
+	if (v == null) return null;
+	return (
+		v === 1 && (x.mode !== "latest" || (h * 3600) % seconds[x.frame] === 0)
+	);
+}
+export function spanFor(p: Plan, frame: string) {
+	const { a, b } = windowOf(p),
+		sec = seconds[frame];
+	const rules = leaves(p.tree!).filter((x) => x.frame === frame);
+	if (
+		rules.some(
+			(x) =>
+				!Number.isFinite(x.level) ||
+				!Number.isInteger(x.bars) ||
+				x.bars < 1 ||
+				x.bars > 500,
+		)
+	)
+		throw Error("請確認條件門檻與根數（1–500）");
+	const warm = Math.max(
+		160,
+		...rules.map(
+			(r) =>
+				r.bars +
+				5 *
+					Math.max(
+						...Object.values(r.left.params),
+						...Object.values(r.right?.params ?? {}),
+						1,
+					),
+		),
+	);
+	let from = (Math.floor((a * 3600) / sec) - Math.ceil(warm)) * sec;
+	if (b * 3600 > Date.UTC(2025, 9, 1) / 1000)
+		from = Math.max(from, Date.UTC(2026, 0, 1) / 1000);
+	return { from, to: Math.floor((b * 3600) / sec) * sec, sec, rules };
+}
 // Whole UTC hours. A bar keyed by t is observable in full only at t + 1.
 export type Bar = [
 	number,
@@ -34,11 +129,21 @@ export const hour = 3600000;
 export const date = (t: number) =>
 	new Date((t + 8) * hour).toISOString().slice(0, 13).replace("T", " ") + ":00";
 export const indicatorLabels = {
- rsi:"RSI 相對強弱", sma:"收盤偏離 SMA (%)", ema:"收盤偏離 EMA (%)",
- roc:"ROC 漲跌幅 (%)", volume:"成交額比前期均值 (倍)",
- macd:"MACD 柱 (12,26,9)", band:"布林帶位置 (%B × 100)"
-}
-export type Filter = {id:number; key:keyof typeof indicatorLabels; period:number; above:boolean; level:number}
+	rsi: "RSI 相對強弱",
+	sma: "收盤偏離 SMA (%)",
+	ema: "收盤偏離 EMA (%)",
+	roc: "ROC 漲跌幅 (%)",
+	volume: "成交額比前期均值 (倍)",
+	macd: "MACD 柱 (12,26,9)",
+	band: "布林帶位置 (%B × 100)",
+};
+export type Filter = {
+	id: number;
+	key: keyof typeof indicatorLabels;
+	period: number;
+	above: boolean;
+	level: number;
+};
 export const defaults = {
 	kind: "fade" as Kind,
 	start: "2026-03-01",
@@ -50,7 +155,15 @@ export const defaults = {
 	perSlot: false,
 	slotPct: 5,
 	entry: "all",
- filters: [] as Filter[], logic:"AND",stopUnit:"pct",takeUnit:"R",stopU:10,takeU:20,takePct:4,
+	tree: null as Group | null,
+	preRank: false,
+	filters: [] as Filter[],
+	logic: "AND",
+	stopUnit: "pct",
+	takeUnit: "R",
+	stopU: 10,
+	takeU: 20,
+	takePct: 4,
 	period: 14,
 	threshold: 70,
 	protect: false,
@@ -93,43 +206,69 @@ export type Plan = typeof defaults;
 export function singleRank(kind: Kind) {
 	return ["fade", "follow", "dip", "weak"].includes(kind);
 }
-export function warmup(p:Plan){
- if(!singleRank(p.kind))return p.look
- return Math.max(p.look,p.entry==="all"?0:5*p.period+1,
- ...p.filters.map(c=>c.key==="macd"?180:c.key==="rsi"||c.key==="ema"?5*c.period+1:c.period+1))
+export function warmup(p: Plan) {
+	if (!singleRank(p.kind)) return p.look;
+	return Math.max(
+		p.look,
+		p.entry === "all" ? 0 : 5 * p.period + 1,
+		...p.filters.map((c) =>
+			c.key === "macd"
+				? 180
+				: c.key === "rsi" || c.key === "ema"
+					? 5 * c.period + 1
+					: c.period + 1,
+		),
+	);
 }
-function measure(c:Filter,rows:Map<number,Bar>,signal:number){
- const n=c.period
- const size=c.key==="macd"?180:c.key==="ema"?5*n:c.key==="roc"||c.key==="volume"?n+1:n
- const values:number[]=[]
- for(let i=signal-size;i<signal;i++){
- const bar=rows.get(i)
- if(!bar)return null
- values.push(bar[c.key==="volume"?3:2])
- }
- const close=values[values.length-1]
- const mean=values.slice(0,n).reduce((a,b)=>a+b,0)/n
- if(c.key==="volume")return mean?close/mean:null
- if(c.key==="roc")return (close/values[0]-1)*100
- if(c.key==="sma")return (close/mean-1)*100
- if(c.key==="band"){
- const sd=Math.sqrt(values.reduce((s,x)=>s+(x-mean)**2,0)/n)
- return sd?50+25*(close-mean)/sd:null
- }
- function ema(a:number[],period:number){
- const out=[a.slice(0,period).reduce((x,y)=>x+y,0)/period]
- for(let i=period;i<a.length;i++)out.push(out[out.length-1]+2/(period+1)*(a[i]-out[out.length-1]))
- return out
- }
- if(c.key==="ema")return (close/Number(ema(values,n).at(-1))-1)*100
- const fast=ema(values,12),diff=ema(values,26).map((x,i)=>fast[i+14]-x)
- return Number(diff.at(-1))-Number(ema(diff,9).at(-1))
+function measure(c: Filter, rows: Map<number, Bar>, signal: number) {
+	const n = c.period;
+	const size =
+		c.key === "macd"
+			? 180
+			: c.key === "ema"
+				? 5 * n
+				: c.key === "roc" || c.key === "volume"
+					? n + 1
+					: n;
+	const values: number[] = [];
+	for (let i = signal - size; i < signal; i++) {
+		const bar = rows.get(i);
+		if (!bar) return null;
+		values.push(bar[c.key === "volume" ? 3 : 2]);
+	}
+	const close = values[values.length - 1];
+	const mean = values.slice(0, n).reduce((a, b) => a + b, 0) / n;
+	if (c.key === "volume") return mean ? close / mean : null;
+	if (c.key === "roc") return (close / values[0] - 1) * 100;
+	if (c.key === "sma") return (close / mean - 1) * 100;
+	if (c.key === "band") {
+		const sd = Math.sqrt(values.reduce((s, x) => s + (x - mean) ** 2, 0) / n);
+		return sd ? 50 + (25 * (close - mean)) / sd : null;
+	}
+	function ema(a: number[], period: number) {
+		const out = [a.slice(0, period).reduce((x, y) => x + y, 0) / period];
+		for (let i = period; i < a.length; i++)
+			out.push(
+				out[out.length - 1] + (2 / (period + 1)) * (a[i] - out[out.length - 1]),
+			);
+		return out;
+	}
+	if (c.key === "ema") return (close / Number(ema(values, n).at(-1)) - 1) * 100;
+	const fast = ema(values, 12),
+		diff = ema(values, 26).map((x, i) => fast[i + 14] - x);
+	return Number(diff.at(-1)) - Number(ema(diff, 9).at(-1));
 }
-export function brackets(p:Plan,price:number,q:number){
- const side=Math.sign(q),qty=Math.abs(q)
- const loss=p.stopUnit==="u"?p.stopU/qty:price*p.stop/100
- const profit=p.takeUnit==="u"?p.takeU/qty:p.takeUnit==="pct"?price*p.takePct/100:loss*p.reward
- return {stop:price-side*loss,take:price+side*profit}
+export function brackets(p: Plan, price: number, q: number) {
+	const side = Math.sign(q),
+		qty = Math.abs(q);
+	const loss = p.stopUnit === "u" ? p.stopU / qty : (price * p.stop) / 100;
+	const profit =
+		p.takeUnit === "u"
+			? p.takeU / qty
+			: p.takeUnit === "pct"
+				? (price * p.takePct) / 100
+				: loss * p.reward;
+	return { stop: price - side * loss, take: price + side * profit };
 }
 // Seed with a fixed start so REST and longer imported histories give the same signals.
 function oscillator(rows: Map<number, Bar>, start: number, n: number) {
@@ -159,8 +298,24 @@ function oscillator(rows: Map<number, Bar>, start: number, n: number) {
 	};
 }
 export function windowOf(p: Plan) {
-	if(!Array.isArray(p.filters)||p.filters.length>8||!["AND","OR"].includes(p.logic)||p.filters.some(c=>!c||!Object.hasOwn(indicatorLabels,c.key)||!Number.isInteger(c.period)||c.period<2||c.period>500||!Number.isFinite(c.level)||typeof c.above!=="boolean"||(c.key==="rsi"&&(c.level<0||c.level>100))))throw Error("最多 8 條附加入場條件，期數限 2–500，請確認指標與門檻")
- const from = (s: string) => Date.parse(s + "T00:00Z") / hour + p.clock - 8;
+	if (
+		!Array.isArray(p.filters) ||
+		p.filters.length > 8 ||
+		!["AND", "OR"].includes(p.logic) ||
+		p.filters.some(
+			(c) =>
+				!c ||
+				!Object.hasOwn(indicatorLabels, c.key) ||
+				!Number.isInteger(c.period) ||
+				c.period < 2 ||
+				c.period > 500 ||
+				!Number.isFinite(c.level) ||
+				typeof c.above !== "boolean" ||
+				(c.key === "rsi" && (c.level < 0 || c.level > 100)),
+		)
+	)
+		throw Error("最多 8 條附加入場條件，期數限 2–500，請確認指標與門檻");
+	const from = (s: string) => Date.parse(s + "T00:00Z") / hour + p.clock - 8;
 	const a = from(p.start),
 		b = from(p.end),
 		cut = p.split ? from(p.split) : b;
@@ -208,11 +363,24 @@ export function windowOf(p: Plan) {
 					!(p.threshold >= 0 && p.threshold <= 100)))
 		)
 			throw Error("RSI 期數限 2–500，門檻限 0–100");
-		if(p.protect){
- const stop=p.stopUnit==="u"?p.stopU:p.stop
- const take=p.takeUnit==="R"?p.reward:p.takeUnit==="u"?p.takeU:p.takePct
- if(!["pct","u"].includes(p.stopUnit)||!["pct","u","R"].includes(p.takeUnit)||![stop,take].every(x=>Number.isFinite(x)&&x>0)||(p.stopUnit==="pct"&&p.stop>=100)||(p.takeUnit==="pct"&&p.takePct>=100)||(p.takeUnit==="R"&&p.stopUnit==="pct"&&p.stop*p.reward>=100))throw Error("停損與停利須為正值，百分比須小於 100%")
- }
+		if (p.protect) {
+			const stop = p.stopUnit === "u" ? p.stopU : p.stop;
+			const take =
+				p.takeUnit === "R"
+					? p.reward
+					: p.takeUnit === "u"
+						? p.takeU
+						: p.takePct;
+			if (
+				!["pct", "u"].includes(p.stopUnit) ||
+				!["pct", "u", "R"].includes(p.takeUnit) ||
+				![stop, take].every((x) => Number.isFinite(x) && x > 0) ||
+				(p.stopUnit === "pct" && p.stop >= 100) ||
+				(p.takeUnit === "pct" && p.takePct >= 100) ||
+				(p.takeUnit === "R" && p.stopUnit === "pct" && p.stop * p.reward >= 100)
+			)
+				throw Error("停損與停利須為正值，百分比須小於 100%");
+		}
 	}
 	for (const rows of Object.values(p.rules)) {
 		for (const r of rows)
@@ -262,10 +430,15 @@ type Position = {
 	margin: number;
 	spot: number;
 	opened: number;
+	origin: number;
 	funding: number;
 	slip: number;
 };
-export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
+export function simulate(
+	db: ReturnType<typeof prepare>,
+	p: Plan,
+	proof: Proof = {},
+) {
 	const { a, b, cut } = windowOf(p),
 		k = p.kind,
 		cashOnly = k === "hold" || k === "dca",
@@ -282,14 +455,42 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 	const book = new Set<Position>();
 	const ranked = singleRank(k),
 		fixed = ranked && p.perSlot,
-		filtered = ranked && (p.entry !== "all" || p.filters.length>0),
+		filtered =
+			ranked && (!!p.tree || p.entry !== "all" || p.filters.length > 0),
 		protectedTrade = ranked && p.protect;
+	const checksLog: {
+		s: string;
+		h: number;
+		met: boolean | null;
+		values?: (number | null)[];
+	}[] = [];
+	if (p.tree && (!ranked || leaves(p.tree).length > 16))
+		throw Error("限單邊排行榜，最多 16 條");
+	const check = (s: string, h: number) => {
+		const met = verdict(p.tree!, proof[s], h);
+		checksLog.push({ s, h, met });
+		if (met === null) insufficient++;
+		else if (!met) missed++;
+		return met;
+	};
 	const fraction = fixed ? p.slotPct * slots : p.percent;
 	const oscillators = new Map(
-		[...db].map(([s, rows]) => [s, oscillator(rows, a - Math.max(p.look,5*p.period+1), p.period)]),
+		[...db].map(([s, rows]) => [
+			s,
+			oscillator(rows, a - Math.max(p.look, 5 * p.period + 1), p.period),
+		]),
 	);
-	const extra = new Map([...db].map(([s,rows])=>[s,p.filters.map(c=>c.key==="rsi"?oscillator(rows,a-Math.max(p.look,5*c.period+1),c.period):(signal:number)=>measure(c,rows,signal))]))
- const stopped = new Map<string, number>(),
+	const extra = new Map(
+		[...db].map(([s, rows]) => [
+			s,
+			p.filters.map((c) =>
+				c.key === "rsi"
+					? oscillator(rows, a - Math.max(p.look, 5 * c.period + 1), c.period)
+					: (signal: number) => measure(c, rows, signal),
+			),
+		]),
+	);
+	const stopped = new Map<string, number>(),
 		entered = new Set<string>();
 	let missed = 0,
 		insufficient = 0,
@@ -302,8 +503,9 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 		gap = false,
 	) {
 		if (!protectedTrade) return false;
-		const side=Math.sign(x.q),{stop,take}=brackets(p,x.price,x.q)
- const hit = (mark - stop) * side <= 0;
+		const side = Math.sign(x.q),
+			{ stop, take } = brackets(p, x.price, x.q);
+		const hit = (mark - stop) * side <= 0;
 		if (!hit && (favorable - take) * side < 0) return false;
 		// An opening gap must not be filled at the old stop. Same-bar ties favor the stop.
 		const price = gap ? mark : hit ? stop : take;
@@ -316,7 +518,9 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 		s: string;
 		event: string;
 		rsi?: number | null;
- values?:(number|null)[];stop?:number;take?:number;
+		values?: (number | null)[];
+		stop?: number;
+		take?: number;
 		signal?: string;
 		q: number;
 		price: number;
@@ -389,7 +593,12 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 		}
 		ranks.sort((x, y) => y.score - x.score || x.s.localeCompare(y.s));
 		const reverse = ["reverse", "weekR", "monthR"].includes(k);
-		if (ranks.length >= slots) {
+		if (p.tree && p.preRank) {
+			const eligible = ranks.filter((x) => check(x.s, t));
+			const bottom = k === "weak" || k === "dip";
+			for (const x of bottom ? eligible.slice(-p.n) : eligible.slice(0, p.n))
+				x.side = k === "fade" || k === "weak" ? -1 : 1;
+		} else if (ranks.length >= slots) {
 			ranks.forEach((x, i) => {
 				if (dual)
 					x.side =
@@ -446,6 +655,7 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 		log.push({
 			time: date(t),
 			s: x.s,
+			...(ranked && proof[x.s] ? { signal: date(x.origin) } : {}),
 			event,
 			q: -x.q,
 			price,
@@ -529,6 +739,7 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 				log.push({
 					time: date(t),
 					s: x.s,
+					...(ranked && proof[x.s] ? { signal: date(x.origin) } : {}),
 					event: "資金費",
 					q: x.q,
 					price: r[4],
@@ -596,7 +807,9 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 				0,
 				Math.min(cash, (nav * fraction) / 100 - (nav - cash)),
 			);
-			const target = (nav * fraction) / 100;
+			const target =
+				((nav * fraction) / 100) *
+				(p.tree && p.preRank ? next.length / slots : 1);
 			const budgets = next.map((x, i) =>
 				!cashOnly && [...book].some((y) => y.s === x.s)
 					? 0
@@ -616,20 +829,59 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 					budgets[i] = 0;
 					return null;
 				}
-				if (!filtered) return null;
-				const primary=p.entry!=="all"
- const first=primary?oscillators.get(s)!(t-1):null
- const values=extra.get(s)!.map(f=>f(t-1))
- const checks=values.map((v,j)=>v===null?null:p.filters[j].above?v>=p.filters[j].level:v<=p.filters[j].level)
- if(primary)checks.unshift(first===null?null:p.entry==="above"?first>=p.threshold:first<=p.threshold)
- const pass=p.logic==="AND"?checks.every(v=>v===true):checks.some(v=>v===true)
- if(!pass){
- if(checks.includes(null)&&!(p.logic==="AND"&&checks.includes(false)))insufficient++
- else missed++
- budgets[i]=0
- }
- const rsi={first,values}
- return rsi;
+				if (!filtered) {
+					if (ranked && proof[s]) checksLog.push({ s, h: t - 1, met: true });
+					return null;
+				}
+				if (p.tree) {
+					if (!(p.preRank && rebalance) && !check(s, t - 1)) budgets[i] = 0;
+					return null;
+				}
+				const primary = p.entry !== "all";
+				const first = primary ? oscillators.get(s)!(t - 1) : null;
+				const values = extra.get(s)!.map((f) => f(t - 1));
+				const checks = values.map((v, j) =>
+					v === null
+						? null
+						: p.filters[j].above
+							? v >= p.filters[j].level
+							: v <= p.filters[j].level,
+				);
+				if (primary)
+					checks.unshift(
+						first === null
+							? null
+							: p.entry === "above"
+								? first >= p.threshold
+								: first <= p.threshold,
+					);
+				const pass =
+					p.logic === "AND"
+						? checks.every((v) => v === true)
+						: checks.some((v) => v === true);
+				if (proof[s])
+					checksLog.push({
+						s,
+						h: t - 1,
+						met: pass
+							? true
+							: checks.includes(null) &&
+									!(p.logic === "AND" && checks.includes(false))
+								? null
+								: false,
+						values: primary ? [first, ...values] : values,
+					});
+				if (!pass) {
+					if (
+						checks.includes(null) &&
+						!(p.logic === "AND" && checks.includes(false))
+					)
+						insufficient++;
+					else missed++;
+					budgets[i] = 0;
+				}
+				const rsi = { first, values };
+				return rsi;
 			});
 			const scale = Math.min(
 				1,
@@ -663,11 +915,17 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 					qty *
 					((price ? Math.abs(price - r[1]) : 0) +
 						(spot ? Math.abs(spot - r[10]!) : 0));
-				const levels=protectedTrade?brackets(p,price,q):undefined
- if(levels&&(!(levels.stop>0&&levels.take>0)||!Number.isFinite(levels.stop+levels.take)||Math.abs(levels.stop-price)>=price)){
- warnings.add(s+" 保護金額超出單倉可模擬範圍");continue
- }
- book.add({
+				const levels = protectedTrade ? brackets(p, price, q) : undefined;
+				if (
+					levels &&
+					(!(levels.stop > 0 && levels.take > 0) ||
+						!Number.isFinite(levels.stop + levels.take) ||
+						Math.abs(levels.stop - price) >= price)
+				) {
+					warnings.add(s + " 保護金額超出單倉可模擬範圍");
+					continue;
+				}
+				book.add({
 					s,
 					q,
 					price,
@@ -675,6 +933,7 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 					margin,
 					spot,
 					opened: t,
+					origin: t - 1,
 					funding: 0,
 					slip,
 				});
@@ -687,7 +946,14 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 					time: date(t),
 					s,
 					event: "建倉",
-					...(ranked ? { signal: date(t - 1), rsi: signals[i]?.first,values:signals[i]?.values,...levels } : {}),
+					...(ranked
+						? {
+								signal: date(t - 1),
+								rsi: signals[i]?.first,
+								values: signals[i]?.values,
+								...levels,
+							}
+						: {}),
 					q,
 					price,
 					spot,
@@ -726,7 +992,7 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 		}
 		if (periods.has(t + 1)) next = rank(t);
 	}
-	if (!trades)
+	if (!trades && !p.tree)
 		throw Error(
 			"無完整交易，請檢查商品數、暖機、費率或資金門檻。" +
 				(filtered
@@ -745,6 +1011,8 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 	return {
 		p,
 		missed,
+		checksLog,
+		proof,
 		insufficient,
 		reentries,
 		curve,
@@ -761,7 +1029,7 @@ export function simulate(db: ReturnType<typeof prepare>, p: Plan) {
 		slippage,
 		liquidations,
 		trades,
-		win: wins / trades,
+		win: trades ? wins / trades : NaN,
 		dd,
 		sharpe: sd > 0 ? (mean / sd) * Math.sqrt(365) : null,
 		oos: cut < b ? cash / splitValue - 1 : null,

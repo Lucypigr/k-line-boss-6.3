@@ -18,6 +18,15 @@ from .store import connect
 def scanner_router(root):
     router = APIRouter(prefix="/api/scanner")
 
+    @router.post("/lab")
+    def lab(payload: dict):
+        from packages.lab_signals import evaluate
+
+        try:
+            return evaluate(payload)
+        except (KeyError, IndexError, TypeError, ValueError, ArithmeticError) as e:
+            raise HTTPException(422, str(e)[:240]) from e
+
     @router.get("/quotes/{kind:path}")
     def quotes(
         kind: str,

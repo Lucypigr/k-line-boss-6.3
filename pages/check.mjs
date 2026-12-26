@@ -11,6 +11,7 @@ assert.equal(release.meta.length, 37);
 const { files } = JSON.parse(read("runtime.json"));
 assert(files["packages/scanner.py"]);
 assert(files["packages/scan_rules.py"]);
+assert(files["packages/lab_signals.py"]);
 for (const path of Object.keys(files)) {
 	assert(path.startsWith("packages/") && !path.includes("trading"));
 }
@@ -48,10 +49,3 @@ console.log(
 	release.version,
 	release.strategies.length,
 );
-
-// A read-only, public delta for publishing from GitHub when the local build host
-// is offline. Only public entry points are eligible. Never include user data.
-if (process.env.GITHUB_REPOSITORY === "Lucypigr/k-line-boss-6.3" &&
-    process.env.GITHUB_REF === "refs/heads/scan/market") {
-  await import("./public-delta.mjs");
-}

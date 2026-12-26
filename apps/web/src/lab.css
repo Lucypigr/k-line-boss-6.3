@@ -113,6 +113,116 @@ button.scanEntry.labEntry,
 	padding: 10px 0;
 }
 
-.labRules {margin:10px 0 16px;padding:14px 0;border-block:1px solid #304659}
-.labCriterion {padding:10px 12px;margin:12px 0;border:1px solid #335970;border-radius:12px;background:#0b1825}
-.labRoot .labAdd {width:100%;color:#7ce6c8;border:1px dashed #428979;margin-top:12px;border-radius:10px}
+.labRules {
+	margin: 10px 0 16px;
+	padding: 14px 0;
+	border-block: 1px solid #304659;
+}
+.labCriterion {
+	padding: 10px 12px;
+	margin: 12px 0;
+	border: 1px solid #335970;
+	border-radius: 12px;
+	background: #0b1825;
+}
+.labRoot .labAdd {
+	width: 100%;
+	color: #7ce6c8;
+	border: 1px dashed #428979;
+	margin-top: 12px;
+	border-radius: 10px;
+}
+.labRoot .fx,
+.fxEvidence {
+	background: #0b1b2c;
+	border: 1px solid #2b4860;
+	border-radius: 15px;
+	padding: 14px;
+	margin: 16px 0;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.labRoot .fx small,
+.labRoot .fxEvidence small {
+	display: block;
+	color: #a5bdcd;
+	margin: 6px 0;
+	line-height: 1.6;
+}
+.labRoot .fx button,
+.labRoot .fxEvidence button,
+.labRoot .labTrade button {
+	background: #162d43;
+	color: #d7ebff;
+	border: 1px solid #34506c;
+	border-radius: 9px;
+	min-height: 43px;
+	height: auto;
+	padding: 9px;
+	font-size: 14px;
+	white-space: normal;
+}
+.labRoot .fx button[data-on="true"],
+.labRoot .fxEvidence button[data-on="true"] {
+	background: #17413f;
+	color: #8df5db;
+	border-color: #38bfac;
+}
+.labRoot .fxChips {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	flex-wrap: wrap;
+	margin: 10px 0;
+}
+.labRoot .fxChips button {
+	width: auto;
+	flex: 1 1 auto;
+}
+.fxHits {
+	max-height: 235px;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.labRoot .fxHits button,
+.labRoot .fxPick > button,
+.labRoot .fxEvidence > button {
+	width: 100%;
+	text-align: left;
+	margin: 3px 0;
+}
+.fxBranch .fxBranch {
+	border-left: 2px solid #54bfa9;
+	padding-left: 7px;
+}
+.labRoot .fxRow {
+	border-top: 1px solid #294159;
+	padding: 7px 0;
+}
+.labRoot .fxRow > button {
+	background: transparent;
+	border: 0;
+	color: #f1ada4;
+	font-size: 13px;
+}
+.labRoot .fxCard {
+	border: 0;
+	padding: 3px 0;
+}
+.labRoot .fxEvidence svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	background: #081521;
+	border-radius: 9px;
+}
+.labRoot .fxEvidence select,
+.labRoot .fx select {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+}
+.labRoot .fxEvidence input[type="range"] {
+	width: 100%;
+	accent-color: #50dbbf;
+}

@@ -79,6 +79,7 @@ def create_app(root, desk=None):
             "/api/guided",
             "/api/trading",
             "/api/scanner",
+            "/api/scanner/lab",
             "/api/research",
             "/api/evidence",
             "/api/strategies",
@@ -86,12 +87,16 @@ def create_app(root, desk=None):
         ):
             length = request.headers.get("content-length", "")
             if not length.isdigit() or int(length) > (
-                1200000 if request.url.path == "/api/scanner" else 65536
+                12000000
+                if request.url.path == "/api/scanner/lab"
+                else 1200000
+                if request.url.path.startswith("/api/scanner")
+                else 65536
             ):
                 return JSONResponse(
                     {
                         "detail": "行情與條件超過容量"
-                        if request.url.path == "/api/scanner"
+                        if request.url.path.startswith("/api/scanner")
                         else "策略檔上限 64 KiB"
                     },
                     413,

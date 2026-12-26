@@ -40,3 +40,7 @@ scan/market 從已發布的 00b4427 接續（含 45937f5），工作站 v0.9.1�
 
 ## 特殊策略實驗室 · 2026-12-24
 見 docs/LAB.md。回歸保留原掃描器和 M07 隔離，歷史規格不得回填，私人工作站只用離線包。
+
+## 2026-12-27 · Lab 2 自由組合
+
+scan/market 從 f11e09a 接續，平台 v0.9.1。#lab 單邊榜的「條件範本」可自由切換 7 個原生週期、巢狀 AND／OR、先篩選或先排名。保留純排名、簡易七指標、逐倉保護與原行情包。計算共用 packages/lab_signals.py 和 scan_rules.py，私有工作站與 Pages 保持交易隔離。見 docs/LAB.md、docs/VERIFICATION_LAB.md 的 5 組真實研究及 744 項對照。發布需同 SHA 的雙平台與 Pages 產物，正式版以 release.json 為準。未驗 iPhone 真機。

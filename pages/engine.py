@@ -43,3 +43,9 @@ def screen(payload):
     from packages.scanner import respond
 
     return json.dumps(respond(json.loads(payload)), allow_nan=False)
+
+
+def lab_features(payload):
+    from packages.lab_signals import evaluate
+
+    return json.dumps(evaluate(json.loads(payload)), allow_nan=False)

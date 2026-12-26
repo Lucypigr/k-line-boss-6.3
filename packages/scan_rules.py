@@ -303,6 +303,38 @@ def distance(rule, a, b, end, close, eligible):
     return d if np.isfinite(d) else None, unit, target
 
 
+def compare_closed(a, b, op, high, timing, consecutive=1):
+    """Native closed-bar comparisons shared by the scanner and portfolio lab."""
+    if op not in {"up", "down", "lt", "le", "gt", "ge", "eq", "ne", "between"}:
+        raise ValueError("未知比較")
+    valid = a.notna() & b.notna()
+    if op in ("up", "down"):
+        valid &= valid.shift(fill_value=False)
+        out = (
+            (a > b) & (a.shift() <= b.shift())
+            if op == "up"
+            else (a < b) & (a.shift() >= b.shift())
+        )
+    elif op == "between":
+        out = a.between(b, high)
+    else:
+        out = getattr(a, op)(b)
+    raw = out.astype("boolean").where(valid)
+    out = raw
+    n = timing.bars if timing else consecutive
+    if timing and timing.mode == "recent":
+        hits = raw.fillna(False).astype(float).rolling(n, min_periods=1).sum()
+        out = (
+            hits.gt(0)
+            .astype("boolean")
+            .where((hits > 0) | raw.rolling(n, min_periods=1).count().eq(n))
+        )
+    elif n > 1 and (not timing or timing.mode == "streak"):
+        count = raw.astype(float).rolling(n).sum()
+        out = count.eq(n).astype("boolean").where(count.notna())
+    return raw, out, n
+
+
 def evaluate_scan(data, s, reference, options, track, proof):
     stock = "eq" in data.attrs
     if stock and any(t.frame and t.frame != "1d" for t in s.program.terms()):
@@ -457,31 +489,7 @@ def evaluate_scan(data, s, reference, options, track, proof):
             return project(source[t.output])
 
         a, b = read(rule.left), read(rule.right)
-        valid = a.notna() & b.notna()
-        if rule.op in ("up", "down"):
-            valid &= valid.shift(fill_value=False)
-            out = (
-                (a > b) & (a.shift() <= b.shift())
-                if rule.op == "up"
-                else (a < b) & (a.shift() >= b.shift())
-            )
-        elif rule.op == "between":
-            out = a.between(b, rule.high)
-        else:
-            out = getattr(a, rule.op)(b)
-        raw = out.astype("boolean").where(valid)
-        out = raw
-        n = timing.bars if timing else rule.consecutive
-        if timing and timing.mode == "recent":
-            hits = raw.fillna(False).astype(float).rolling(n, min_periods=1).sum()
-            out = (
-                hits.gt(0)
-                .astype("boolean")
-                .where((hits > 0) | raw.rolling(n, min_periods=1).count().eq(n))
-            )
-        elif n > 1 and (not timing or timing.mode == "streak"):
-            count = raw.astype(float).rolling(n).sum()
-            out = count.eq(n).astype("boolean").where(count.notna())
+        raw, out, n = compare_closed(a, b, rule.op, rule.high, timing, rule.consecutive)
         aligned = out.reindex(available // sec * sec).set_axis(base.index)
         if timing and timing.mode == "latest":
             aligned = aligned.where(available % sec == 0, False)

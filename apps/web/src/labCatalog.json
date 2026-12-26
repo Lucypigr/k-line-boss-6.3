@@ -1,0 +1,867 @@
+{
+ "items": [
+  {
+   "key": "SMA",
+   "title": "簡單移動平均",
+   "cat": "趨勢",
+   "help": "收盤價的 n 期算術平均",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": true
+  },
+  {
+   "key": "EMA",
+   "title": "指數移動平均",
+   "cat": "趨勢",
+   "help": "首 n 期均值起算，平滑係數 2/(n+1)",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": true
+  },
+  {
+   "key": "WMA",
+   "title": "加權移動平均",
+   "cat": "趨勢",
+   "help": "由舊至新依 1…n 加權平均",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": true
+  },
+  {
+   "key": "HMA",
+   "title": "赫爾移動平均",
+   "cat": "趨勢",
+   "help": "WMA(2×WMA(n/2)−WMA(n), √n)，週期向下取整",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 16
+   },
+   "overlay": true
+  },
+  {
+   "key": "MACD",
+   "title": "指數平滑異同移動平均",
+   "cat": "趨勢",
+   "help": "快 EMA − 慢 EMA、其訊號 EMA 及兩者差值",
+   "outputs": [
+    "macd",
+    "signal",
+    "histogram"
+   ],
+   "params": {
+    "fast": 12,
+    "slow": 26,
+    "signal": 9
+   },
+   "overlay": false
+  },
+  {
+   "key": "ADX",
+   "title": "平均方向指數",
+   "cat": "趨勢",
+   "help": "Wilder 平滑 100×|+DI−−DI|/(+DI + −DI)",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 14
+   },
+   "overlay": false
+  },
+  {
+   "key": "DMI",
+   "title": "方向移動指標",
+   "cat": "趨勢",
+   "help": "Wilder 平滑方向移動量除以平滑真實波幅 ×100",
+   "outputs": [
+    "plus",
+    "minus"
+   ],
+   "params": {
+    "n": 14
+   },
+   "overlay": false
+  },
+  {
+   "key": "Supertrend",
+   "title": "超級趨勢",
+   "cat": "趨勢",
+   "help": "中間價 ± 倍數 × Wilder ATR，依前帶突破切換方向",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 10,
+    "mult": 3.0
+   },
+   "overlay": true
+  },
+  {
+   "key": "Ichimoku",
+   "title": "一目均衡表",
+   "cat": "趨勢",
+   "help": "高低中點轉換線與基準線，雲 A/B 延後 shift 期顯示，遲行比較只取過去收盤",
+   "outputs": [
+    "tenkan",
+    "kijun",
+    "spanA",
+    "spanB",
+    "pastClose"
+   ],
+   "params": {
+    "fast": 9,
+    "slow": 26,
+    "span": 52,
+    "shift": 26
+   },
+   "overlay": true
+  },
+  {
+   "key": "Donchian",
+   "title": "唐奇安通道",
+   "cat": "趨勢",
+   "help": "最近 n 期最高、最低與中間價",
+   "outputs": [
+    "upper",
+    "mid",
+    "lower"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": true
+  },
+  {
+   "key": "PSAR",
+   "title": "Parabolic SAR 拋物線轉向",
+   "cat": "趨勢",
+   "help": "前 SAR 向極值加速，受前兩根高低限制，穿越後反向",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "step": 0.02,
+    "cap": 0.2
+   },
+   "overlay": true
+  },
+  {
+   "key": "RSI",
+   "title": "相對強弱指數",
+   "cat": "動能",
+   "help": "100×Wilder 平均漲幅 / 平均絕對變動，持平為 50",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 14
+   },
+   "overlay": false
+  },
+  {
+   "key": "Stochastic",
+   "title": "隨機振盪指標",
+   "cat": "動能",
+   "help": "收盤在 n 期高低區間的百分比，K、D 依序以 SMA 平滑",
+   "outputs": [
+    "K",
+    "D"
+   ],
+   "params": {
+    "n": 14,
+    "k": 3,
+    "d": 3
+   },
+   "overlay": false
+  },
+  {
+   "key": "StochRSI",
+   "title": "隨機 RSI",
+   "cat": "動能",
+   "help": "RSI 在最近 window 期的位置百分比，再平滑 K、D",
+   "outputs": [
+    "K",
+    "D"
+   ],
+   "params": {
+    "n": 14,
+    "window": 14,
+    "k": 3,
+    "d": 3
+   },
+   "overlay": false
+  },
+  {
+   "key": "ROC",
+   "title": "變動率",
+   "cat": "動能",
+   "help": "(收盤 / n 期前收盤 − 1) × 100",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 12
+   },
+   "overlay": false
+  },
+  {
+   "key": "CCI",
+   "title": "順勢指標",
+   "cat": "動能",
+   "help": "典型價減均值，除以 0.015 倍平均絕對偏差",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "WilliamsR",
+   "title": "Williams %R 威廉指標",
+   "cat": "動能",
+   "help": "−100 × (最高−收盤) / 高低區間",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 14
+   },
+   "overlay": false
+  },
+  {
+   "key": "Momentum",
+   "title": "動量",
+   "cat": "動能",
+   "help": "收盤減 n 期前收盤",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 10
+   },
+   "overlay": false
+  },
+  {
+   "key": "ATR",
+   "title": "平均真實波幅",
+   "cat": "波動",
+   "help": "真實波幅的 Wilder 平均，首根取高減低",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 14
+   },
+   "overlay": false
+  },
+  {
+   "key": "BB",
+   "title": "Bollinger Bands 布林通道",
+   "cat": "波動",
+   "help": "SMA ± 倍數 × 母體標準差",
+   "outputs": [
+    "upper",
+    "mid",
+    "lower"
+   ],
+   "params": {
+    "n": 20,
+    "mult": 2.0
+   },
+   "overlay": true
+  },
+  {
+   "key": "KC",
+   "title": "Keltner Channel 肯特納通道",
+   "cat": "波動",
+   "help": "EMA ± 倍數 × Wilder ATR",
+   "outputs": [
+    "upper",
+    "mid",
+    "lower"
+   ],
+   "params": {
+    "n": 20,
+    "mult": 1.5
+   },
+   "overlay": true
+  },
+  {
+   "key": "HV",
+   "title": "Historical Volatility 歷史波動率",
+   "cat": "波動",
+   "help": "對數報酬樣本標準差 × √年期數 × 100，虛擬貨幣 365 日，股票 252 日",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "VolPercentile",
+   "title": "波動百分位",
+   "cat": "波動",
+   "help": "目前歷史波動率在最近 window 期的平均名次百分比",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20,
+    "window": 100
+   },
+   "overlay": false
+  },
+  {
+   "key": "Squeeze",
+   "title": "Volatility Squeeze 波動壓縮",
+   "cat": "波動",
+   "help": "布林上下帶同時在肯特納帶內為 1，否則 0",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20,
+    "bb": 2.0,
+    "kc": 1.5
+   },
+   "overlay": false
+  },
+  {
+   "key": "VWAP",
+   "title": "成交量加權均價",
+   "cat": "量價",
+   "help": "UTC 每日重置，累計典型價 × 量 / 累計量，須從午夜起連續",
+   "outputs": [
+    "value"
+   ],
+   "params": {},
+   "overlay": true
+  },
+  {
+   "key": "OBV",
+   "title": "能量潮",
+   "cat": "量價",
+   "help": "依收盤漲跌累加或扣除成交量，初值 0",
+   "outputs": [
+    "value"
+   ],
+   "params": {},
+   "overlay": false
+  },
+  {
+   "key": "MFI",
+   "title": "資金流量指數",
+   "cat": "量價",
+   "help": "正向典型價資金流 / 正負總流量 × 100",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 14
+   },
+   "overlay": false
+  },
+  {
+   "key": "CMF",
+   "title": "蔡金資金流量",
+   "cat": "量價",
+   "help": "Σ[(2C−H−L)/(H−L) × 量] / Σ量，無振幅貢獻 0",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "VolumeMA",
+   "title": "成交量均線",
+   "cat": "量價",
+   "help": "成交量的 n 期算術平均",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "Mean",
+   "title": "Rolling Mean 滾動平均",
+   "cat": "統計",
+   "help": "收盤價的 n 期算術平均",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "Std",
+   "title": "Rolling Standard Deviation 滾動標準差",
+   "cat": "統計",
+   "help": "n 期收盤價母體標準差",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "ZScore",
+   "title": "Z-Score 標準分數",
+   "cat": "統計",
+   "help": "收盤價減滾動均值，除以母體標準差",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "Returns",
+   "title": "報酬率",
+   "cat": "統計",
+   "help": "收盤 / 前一期收盤 − 1",
+   "outputs": [
+    "value"
+   ],
+   "params": {},
+   "overlay": false
+  },
+  {
+   "key": "TrendLine",
+   "title": "TrendLine",
+   "cat": "趨勢",
+   "help": "使用已收盤交易價與成交量",
+   "outputs": [
+    "趨勢線"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": true
+  },
+  {
+   "key": "Levels",
+   "title": "Levels",
+   "cat": "趨勢",
+   "help": "使用已收盤交易價與成交量",
+   "outputs": [
+    "支撐",
+    "壓力"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": true
+  },
+  {
+   "key": "VWMA",
+   "title": "VWMA",
+   "cat": "趨勢",
+   "help": "使用已收盤交易價與成交量",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": true
+  },
+  {
+   "key": "CMO",
+   "title": "CMO",
+   "cat": "動能",
+   "help": "使用已收盤交易價與成交量",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "ER",
+   "title": "ER",
+   "cat": "趨勢",
+   "help": "使用已收盤交易價與成交量",
+   "outputs": [
+    "value"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "Vortex",
+   "title": "Vortex",
+   "cat": "趨勢",
+   "help": "使用已收盤交易價與成交量",
+   "outputs": [
+    "VI+",
+    "VI-"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "Basic",
+   "title": "Basic",
+   "cat": "基礎 K 線",
+   "help": "真實交易 K 線，比例以高低差為分母",
+   "outputs": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "quote",
+    "陽線",
+    "陰線",
+    "實體%",
+    "上影%",
+    "下影%",
+    "單根漲跌%",
+    "收漲",
+    "收跌",
+    "放量倍數"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "Line",
+   "title": "Line",
+   "cat": "趨勢線與價位",
+   "help": "前 n 根收盤回歸線與高低區域。接近為 0.5% 內，回踩取突破後下一根。",
+   "outputs": [
+    "上升趨勢線",
+    "下降趨勢線",
+    "趨勢線斜率",
+    "接近趨勢線",
+    "趨勢線上破",
+    "趨勢線跌破",
+    "回踩趨勢線",
+    "反抽趨勢線",
+    "支撐反彈",
+    "壓力遇阻",
+    "線距%"
+   ],
+   "params": {
+    "n": 20
+   },
+   "overlay": false
+  },
+  {
+   "key": "KDJ",
+   "title": "KDJ",
+   "cat": "動能",
+   "help": "比較收盤在近期區間內的位置",
+   "outputs": [
+    "K",
+    "D",
+    "J"
+   ],
+   "params": {
+    "n": 9,
+    "smooth": 3
+   },
+   "overlay": false
+  },
+  {
+   "key": "K棒",
+   "title": "K棒",
+   "cat": "K 線型態",
+   "help": "按已完成 K 棒的實體、影線及方向判斷",
+   "outputs": [
+    "看漲吞噬",
+    "看跌吞噬",
+    "錘頭線",
+    "倒錘頭",
+    "十字星",
+    "晨星",
+    "夜星",
+    "內包線",
+    "外包線",
+    "三白兵",
+    "三黑鴉",
+    "多頭孕線",
+    "空頭孕線",
+    "曙光初現",
+    "烏雲罩頂",
+    "紅色光頭光腳",
+    "黑色光頭光腳",
+    "蜻蜓十字",
+    "墓碑十字",
+    "多頭三內升",
+    "空頭三內降",
+    "多頭三外升",
+    "空頭三外降"
+   ],
+   "params": {
+    "body": 0.5,
+    "small": 0.1,
+    "wick": 2,
+    "trend": 0
+   },
+   "overlay": false
+  },
+  {
+   "key": "PA",
+   "title": "PA",
+   "cat": "市場結構",
+   "help": "轉折需等待左右確認，訊號不回填至轉折當根",
+   "outputs": [
+    "SwingHigh",
+    "SwingLow",
+    "HH",
+    "HL",
+    "LH",
+    "LL",
+    "Uptrend",
+    "Downtrend",
+    "BOSUp",
+    "BOSDown",
+    "CHoCHUp",
+    "CHoCHDown",
+    "ContinueUp",
+    "ContinueDown",
+    "InvalidUp",
+    "InvalidDown",
+    "Support",
+    "Resistance",
+    "Range",
+    "BreakUp",
+    "BreakDown",
+    "FalseUp",
+    "FalseDown",
+    "RetestUp",
+    "RetestDown",
+    "FlipSupport",
+    "FlipResistance",
+    "UpChannel",
+    "DownChannel",
+    "FlatChannel",
+    "ChannelUp",
+    "ChannelDown",
+    "RisingWedge",
+    "FallingWedge",
+    "Converging",
+    "Expanding",
+    "WedgeUp",
+    "WedgeDown",
+    "WeakUp",
+    "WeakDown",
+    "BullDivergence",
+    "BearDivergence",
+    "Compression",
+    "Expansion",
+    "VolumeSurge",
+    "VolumeDry",
+    "LongUpper",
+    "LongLower",
+    "BullEngulf",
+    "BearEngulf",
+    "Doji",
+    "BullPin",
+    "BearPin",
+    "trend",
+    "support",
+    "resistance",
+    "supportDistance",
+    "resistanceDistance",
+    "rangeWidth",
+    "duration",
+    "upper",
+    "lower",
+    "slopeHigh",
+    "slopeLow",
+    "distanceHigh",
+    "distanceLow",
+    "convergence",
+    "touches",
+    "error",
+    "position",
+    "channel",
+    "wedge",
+    "impulse",
+    "retracement",
+    "slope",
+    "volatility",
+    "volumeRatio",
+    "atr14"
+   ],
+   "params": {
+    "swing": 3,
+    "bp": 3.0,
+    "atr": 0.2,
+    "life": 100,
+    "wait": 8,
+    "fit": 0.65,
+    "wick": 0.6,
+    "factor": 1.3
+   },
+   "overlay": false
+  },
+  {
+   "key": "Geometry",
+   "title": "Geometry",
+   "cat": "圖表型態",
+   "help": "已確認的回歸邊界收斂或突破後回測",
+   "outputs": [
+    "收斂三角形",
+    "型態上破回踩",
+    "型態下破反抽"
+   ],
+   "params": {
+    "swing": 3,
+    "bp": 3.0,
+    "atr": 0.2,
+    "life": 100,
+    "wait": 8,
+    "fit": 0.65,
+    "wick": 0.6,
+    "factor": 1.3
+   },
+   "overlay": false
+  },
+  {
+   "key": "Divergence",
+   "title": "Divergence",
+   "cat": "背離",
+   "help": "比較相鄰同側確認轉折當根的價格和動能",
+   "outputs": [
+    "RSI底背離",
+    "RSI頂背離",
+    "MACD底背離",
+    "MACD頂背離",
+    "Momentum底背離",
+    "Momentum頂背離"
+   ],
+   "params": {
+    "swing": 3,
+    "bp": 3.0,
+    "atr": 0.2,
+    "life": 100,
+    "wait": 8,
+    "fit": 0.65,
+    "wick": 0.6,
+    "factor": 1.3
+   },
+   "overlay": false
+  }
+ ],
+ "shapes": {
+  "看漲吞噬": 2,
+  "看跌吞噬": 2,
+  "錘頭線": 1,
+  "倒錘頭": 1,
+  "十字星": 1,
+  "晨星": 3,
+  "夜星": 3,
+  "內包線": 2,
+  "外包線": 2,
+  "三白兵": 3,
+  "三黑鴉": 3,
+  "多頭孕線": 2,
+  "空頭孕線": 2,
+  "曙光初現": 2,
+  "烏雲罩頂": 2,
+  "紅色光頭光腳": 1,
+  "黑色光頭光腳": 1,
+  "蜻蜓十字": 1,
+  "墓碑十字": 1,
+  "多頭三內升": 3,
+  "空頭三內降": 3,
+  "多頭三外升": 3,
+  "空頭三外降": 3
+ },
+ "groups": {
+  "SwingHigh": "轉折",
+  "SwingLow": "轉折",
+  "HH": "轉折",
+  "HL": "轉折",
+  "LH": "轉折",
+  "LL": "轉折",
+  "Uptrend": "結構",
+  "Downtrend": "結構",
+  "BOSUp": "結構",
+  "BOSDown": "結構",
+  "CHoCHUp": "結構",
+  "CHoCHDown": "結構",
+  "ContinueUp": "結構",
+  "ContinueDown": "結構",
+  "InvalidUp": "結構",
+  "InvalidDown": "結構",
+  "Support": "區域",
+  "Resistance": "區域",
+  "Range": "區域",
+  "BreakUp": "突破",
+  "BreakDown": "突破",
+  "FalseUp": "突破",
+  "FalseDown": "突破",
+  "RetestUp": "突破",
+  "RetestDown": "突破",
+  "FlipSupport": "突破",
+  "FlipResistance": "突破",
+  "UpChannel": "通道",
+  "DownChannel": "通道",
+  "FlatChannel": "通道",
+  "ChannelUp": "通道",
+  "ChannelDown": "通道",
+  "RisingWedge": "楔形",
+  "FallingWedge": "楔形",
+  "Converging": "楔形",
+  "Expanding": "楔形",
+  "WedgeUp": "楔形",
+  "WedgeDown": "楔形",
+  "WeakUp": "衰竭",
+  "WeakDown": "衰竭",
+  "BullDivergence": "衰竭",
+  "BearDivergence": "衰竭",
+  "Compression": "波量",
+  "Expansion": "波量",
+  "VolumeSurge": "波量",
+  "VolumeDry": "波量",
+  "LongUpper": "K 棒",
+  "LongLower": "K 棒",
+  "BullEngulf": "K 棒",
+  "BearEngulf": "K 棒",
+  "Doji": "K 棒",
+  "BullPin": "K 棒",
+  "BearPin": "K 棒"
+ }
+}
